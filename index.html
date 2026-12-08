@@ -299,6 +299,14 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 </section>
 
 <style>
+#lbParts{display:none}.mpmode #lbParts{display:block}.mpmode .partsg{display:none!important}
+#lbParts h3{font:700 13px Inter,sans-serif;color:#b9b6ae;margin:14px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+#lbParts .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+#lbParts .pt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:52px;padding:6px 10px;border-color:#3ccf6e;background:#1d2e23;color:#fff}
+#lbParts .pt small{color:#b9b6ae;font-weight:500}#lbParts .pt.off{border-color:#55585e;background:transparent;color:#888;text-decoration:line-through}
+#lbParts .pt:disabled{opacity:1;cursor:default}#lbParts .pt.off:disabled{opacity:.7}
+#lbParts select{font:600 15px Inter,sans-serif;padding:8px;border-radius:8px;border:2px solid #55585e;background:#26282c;color:#fff}
+#lbParts .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#lbParts .bar button{border-color:#55585e;background:transparent;color:#fff;min-height:38px}
 .partsg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 @media(max-width:880px){.partsg{grid-template-columns:minmax(0,1fr)}}
 .ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -314,6 +322,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 .pdet .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pdet button{border-color:#55585e;background:transparent;color:#fff}.pdet button.go{background:var(--acc);border-color:var(--acc)}
 </style>
 <section id="parts" class="scr hide">
+  <div class="dark" id="lbParts"></div>
   <div class="partsg">
     <div>
       <div class="sec-h"><h2>Parts</h2>
@@ -812,7 +821,7 @@ $('wSel').addEventListener('change',e=>openEd(+e.target.value));
 function show(id){if(id==='garage')id='hangar';if(id!=='editor'&&id!=='battle')draft=null;document.body.classList.toggle('fighting',id==='battle');
   if(id==='lobby')swapSave(true);else if(id==='career')swapSave(false);
   for(const s of['career','hangar','editor','parts','battle','lobby'])$(s).classList.toggle('hide',s!==id);
-  if(id==='lobby')openLobby();
+  if(id==='lobby')openLobby();if(id==='parts'&&inMP)renderLbParts();
   for(const b of document.querySelectorAll('.tabbar [data-go]'))b.toggleAttribute('aria-current',b.dataset.go===id),b.dataset.go===id&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 function openEd(i){edI=i;orig=i>=0?S.team[i]:null;draft=orig?{...orig,move:orig.move.map(r=>({...r})),aim:orig.aim.map(r=>({...r})),smove:(orig.smove||DEF_SMOVE()).map(r=>({...r})),saim:(orig.saim||DEF_SAIM()).map(r=>({...r}))}:{up:null,smove:DEF_SMOVE(),saim:DEF_SAIM(),name:'Bot '+(S.team.length+1),c:'scout',a:'none',w:'mg',move:DEF_MOVE(),aim:DEF_AIM()};draft.src=orig?'orig':(have('w','mg')?'mg':'buy');$('wSel').innerHTML=S.team.map((b,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(b.name)}</option>`).join('')+`<option value="-1"${i<0?' selected':''}>+ New bot</option>`;$('eName').value=draft.name;$('eScrap').classList.toggle('hide',!orig);$('eSell').classList.toggle('hide',!orig);renderEd();renderRules();show('editor')}
 const SLOTS=[['c',CH],['a',AR],['w',WP]];
@@ -825,7 +834,7 @@ function cost(){let c=upDelta()+wCost();for(const[k,arr]of SLOTS){if(k==='w')con
 const onTeam=()=>orig?orig.on:squad().length<maxBots();
 const teamWith=d=>squad().filter(b=>b!==orig).reduce((s,b)=>s+val(b),0)+(onTeam()?val(d):0);
 function opt(arr,k,sub){const L=curT().cap;return arr.map(o=>{const tb={...draft,[k]:o.id},heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
-  const tag=draft[k]===o.id?'':`<span class="dv${ol?' ol':''}">${dv>0?'+':dv<0?'−':'±'}$${Math.abs(dv)} value${ol?' · over limit':''}</span>`;const n=have(k,o.id),lock=!isOpen(o.id)&&!n&&!(orig&&orig[k]===o.id);if(lock)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>locked · unlocks at ${arenaFor(o.id)}</small></button></div>`;return`<div class="ow"><button class="opt${draft[k]===o.id?' on':''}${heavy?' bad':''}" data-k="${k}" data-v="${o.id}">${o.n} <small>${o.id==='none'?(orig&&orig[k]!=='none'?'free · unequip to storage':'free'):orig&&orig[k]===o.id?'fitted':have(k,o.id)?'in storage ×'+have(k,o.id):'buy $'+o.p} · ${sub(o)}${heavy?' · too heavy':''}</small>${tag}</button>${n&&o.id!=='none'?`<button class="sl" data-sk="${k}" data-sv="${o.id}">Sell 1 spare ${o.n} · $${Math.floor(o.p/2)}</button>`:''}</div>`}).join('')}
+  const tag=draft[k]===o.id?'':`<span class="dv${ol?' ol':''}">${dv>0?'+':dv<0?'−':'±'}$${Math.abs(dv)} value${ol?' · over limit':''}</span>`;if(mpBan(o.id)&&draft[k]!==o.id)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>not allowed in this lobby</small></button></div>`;const n=have(k,o.id),lock=!isOpen(o.id)&&!n&&!(orig&&orig[k]===o.id);if(lock)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>locked · unlocks at ${arenaFor(o.id)}</small></button></div>`;return`<div class="ow"><button class="opt${draft[k]===o.id?' on':''}${heavy?' bad':''}" data-k="${k}" data-v="${o.id}">${o.n} <small>${o.id==='none'?(orig&&orig[k]!=='none'?'free · unequip to storage':'free'):orig&&orig[k]===o.id?'fitted':have(k,o.id)?'in storage ×'+have(k,o.id):'buy $'+o.p} · ${sub(o)}${heavy?' · too heavy':''}</small>${tag}</button>${n&&o.id!=='none'?`<button class="sl" data-sk="${k}" data-sv="${o.id}">Sell 1 spare ${o.n} · $${Math.floor(o.p/2)}</button>`:''}</div>`}).join('')}
 function wOpts(){const L=curT().cap,own=[],shop=[],lock=[];
   const chip=(t,c='')=>`<span class="chip ${c}">${t}</span>`;
   const mkRow=(tb,label,sub,on,data,spare,ch,cls='')=>{const heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
@@ -836,6 +845,7 @@ function wOpts(){const L=curT().cap,own=[],shop=[],lock=[];
   for(const id of Object.keys(S.inv.w).filter(id=>CLS[id]&&S.inv.w[id]>0)){const tb={...draft,...keyBot(id)};
     own.push(mkRow(tb,itemName(id),`Mk ${MK[CLS[id].t]} ${g(WP,rootOf(id)).n} upgrade · ${cDesc(CLS[id],rootOf(id))}`,draft.src===id,`inv:${id}`,sell(id,CLS[id].n,itemPrice('w',id)),chip(`OWNED ×${S.inv.w[id]} · FREE`),' own'))}
   for(const o of WP){if(o.id==='none')continue;const n=have('w',o.id);
+    if(mpBan(o.id)){lock.push(`<div class="ow"><button class="opt bad" disabled><span>${o.n}</span><small>not allowed in this lobby</small></button></div>`);continue}
     if(!isOpen(o.id)&&!n){lock.push(`<div class="ow"><button class="opt bad" disabled><span>${o.n}</span><small>unlocks at ${arenaFor(o.id)}</small></button></div>`);continue}
     const tb={...draft,w:o.id,up:null},on=(draft.src===o.id||draft.src==='buy')&&draft.w===o.id&&draft.src!=='orig';
     if(n)own.push(mkRow(tb,o.n,wDesc(o),on,`base:${o.id}`,sell(o.id,o.n,o.p),chip(`OWNED ×${n} · FREE`),' own'));
@@ -865,7 +875,7 @@ function cDesc(C,root){if(!C.b&&!C.m){const W={...g(WP,root),...(C.s||{})};
 function renderUp(){const el=$('upPanel');if(!hasTree(draft.w)){el.classList.add('hide');return}el.classList.remove('hide');
   const path=pathOf(draft),cur=path.length?CLS[path[path.length-1]]:null,ks=kids(cur?path[path.length-1]:draft.w),wn=g(WP,draft.w).n;
   el.innerHTML=`<h3>${wn} upgrades</h3><div class="crumb">${[wn,...path.map(k=>CLS[k].n)].join(' → ')} · Mk ${MK[path.length+1]}${cur?' · '+cDesc(cur,draft.w):''}</div>`+
-    (ks.length?`<div class="ch">${ks.map(k=>{const C=CLS[k],lk=S.best<UPT[C.t];return`<button class="opt${lk?' bad':''}" data-up="${k}"${lk?' disabled':''}>${tSvg(C)}<span>${C.n} · Mk ${MK[C.t]}</span><small>${lk?'unlocks at '+TOURN[UPT[C.t]-1].n:`+$${UPC[C.t]} · ${cDesc(C,draft.w)}`}</small></button>`}).join('')}</div>`:'<p class="note">Fully upgraded. Undo to try another branch.</p>')+
+    (ks.length?`<div class="ch">${ks.map(k=>{const C=CLS[k],bn=mpBanUp(k),lk=S.best<UPT[C.t]||bn;return`<button class="opt${lk?' bad':''}" data-up="${k}"${lk?' disabled':''}>${tSvg(C)}<span>${C.n} · Mk ${MK[C.t]}</span><small>${bn?'not allowed in this lobby':lk?'unlocks at '+TOURN[UPT[C.t]-1].n:`+$${UPC[C.t]} · ${cDesc(C,draft.w)}`}</small></button>`}).join('')}</div>`:'<p class="note">Fully upgraded. Undo to try another branch.</p>')+
     (path.length?`<div class="row" style="margin-top:10px"><button data-up="__back">Undo last upgrade</button></div>`:'')}
 $('upPanel').addEventListener('click',e=>{const b=e.target.closest('[data-up]');if(!b||b.disabled)return;const v=b.dataset.up;
   if(v==='__back'){const pr=CLS[draft.up].p;draft.up=CLS[pr]?pr:null}else draft.up=v;renderEd()});
@@ -1470,6 +1480,25 @@ function swapSave(online){if(online===inMP)return;save();inMP=online;KEY=online?
 
 // ---- rooms ----
 const rulesOf=()=>(ROOM&&ROOM.rules)||{mode:'ffa',limit:1500,bots:3};
+// lobby parts list: rules.ban = {partId:true} for chassis/armor/weapons the host switched off; rules.mk = highest upgrade mark allowed (1 = none)
+const mpBan=id=>!!(inMP&&ROOM&&id!=='none'&&ROOM.rules&&ROOM.rules.ban&&ROOM.rules.ban[id]);
+const mpMk=()=>(ROOM&&ROOM.rules&&ROOM.rules.mk)||4,mpBanUp=k=>!!(inMP&&ROOM&&CLS[k]&&CLS[k].t>mpMk());
+function banProblems(bots){const out=[];for(const b of bots){for(const[k,L]of[['c',CH],['a',AR],['w',WP]])if(mpBan(b[k]))out.push(`${b.name}: ${g(L,b[k]).n}`);
+  if(b.up&&mpBanUp(b.up))out.push(`${b.name}: ${CLS[b.up].n} (Mk ${MK[CLS[b.up].t]})`)}return out}
+function renderLbParts(){const el=$('lbParts');if(!el||!inMP)return;
+  if(!ME||!ROOM){el.innerHTML='<h2>Lobby parts</h2><p class="mute">Join or create a lobby to see which parts it allows.</p>';return}
+  const iHost=effHost()===ME.id,ban=(ROOM.rules&&ROOM.rules.ban)||{},mk=mpMk(),all=[...CH,...AR.filter(o=>o.id!=='none'),...WP.filter(o=>o.id!=='none')],on=all.filter(o=>!ban[o.id]).length;
+  const tiles=(L,sub)=>`<div class="pgrid">${L.filter(o=>o.id!=='none').map(o=>`<button class="pt${ban[o.id]?' off':''}" data-ban="${o.id}"${iHost?'':' disabled'}><b>${o.n}</b><small>$${o.p} · ${sub(o)}</small></button>`).join('')}</div>`;
+  el.innerHTML=`<div class="top2"><h2>Lobby parts</h2><span class="mute">${iHost?'Tap a part to allow or ban it for everyone in this lobby.':'The host picks these. Banned parts are crossed out and locked in your Workshop.'}</span></div>
+    <div class="bar" style="margin-top:8px"><span><b>${on}</b> of ${all.length} parts allowed</span>
+      <label>Upgrades up to <select id="lbMk"${iHost?'':' disabled'}>${[[1,'No upgrades'],[2,'Mk II'],[3,'Mk III'],[4,'Mk IV (all)']].map(([v,l])=>`<option value="${v}"${v===mk?' selected':''}>${l}</option>`).join('')}</select></label>
+      ${iHost?'<button data-banall="0">Allow all</button>':''}</div>
+    <h3>Chassis</h3>${tiles(CH,o=>`${o.hp} HP · carries ${o.cap}`)}<h3>Armor</h3>${tiles(AR,o=>`+${o.hp} HP · ${Math.round(o.red*100)}% cut`)}<h3>Weapons</h3>${tiles(WP,o=>o.sup?(o.sup==='heal'?'support · heals':'support · shields'):`range ${o.rg||'melee'}`)}`}
+$('lbParts').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled||!ROOM||effHost()!==ME.id)return;
+  if(t.dataset.ban){const id=t.dataset.ban,ban=(ROOM.rules&&ROOM.rules.ban)||{};
+    if(!ban[id]){const kind=CH.some(o=>o.id===id)?CH:AR.some(o=>o.id===id)?AR:WP,left=kind.filter(o=>o.id!=='none'&&!ban[o.id]&&o.id!==id).length;if(kind!==AR&&!left)return lbMsg('Keep at least one chassis and one weapon allowed.')}
+    setRules('ban/'+id,ban[id]?null:true)}else if(t.dataset.banall)setRules('ban',null)});
+$('lbParts').addEventListener('change',e=>{if(e.target.id==='lbMk')setRules('mk',+e.target.value)});
 async function createRoom(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';
   for(let k=0;k<20;k++){const code=Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('');
     const ok=await NET.tx('rooms/'+code,cur=>cur?undefined:{v:MPV,host:ME.id,created:NET.now(),rules:{mode:'ffa',limit:1500,bots:3},players:{[ME.id]:{name:ME.name,join:NET.now(),ready:false}}});
@@ -1493,6 +1522,7 @@ async function toggleReady(){const me=ROOM.players[ME.id],R=rulesOf();
   const sq=squad(),v=teamVal();if(!sq.length)return lbMsg('Build a team first: tap Edit team.');
   if(sq.length>R.bots)return lbMsg(`This lobby allows ${R.bots} bot${R.bots>1?'s':''} per team. You have ${sq.length} in your lineup.`);
   if(v>R.limit)return lbMsg(`Your lineup is worth $${v}. The lobby limit is $${R.limit}.`);
+  {const bad=banProblems(sq);if(bad.length)return lbMsg(`These parts aren't allowed in this lobby: ${bad.join(', ')}. See the Parts tab.`)}
   const code=await teamCode();await NET.update(`rooms/${RCODE}/players/${ME.id}`,{ready:true,code,val:v,n:sq.length});lbMsg('')}
 async function startMatch(){if(effHost()!==ME.id)return;const ids=mpIds().filter(isOn),R=rulesOf();
   if(ids.length<2)return lbMsg('You need at least 2 players online.');
@@ -1555,7 +1585,7 @@ async function openLobby(){renderLobby();await initNet();if(NET){await autoSignI
 function onRoom(){if(ROOM&&ROOM.match&&ROOM.match.id!==lastMatch){const quiet=lastMatch===-1;lastMatch=ROOM.match.id;onMatch(ROOM.match,quiet)}else if(lastMatch===-1)lastMatch=0;renderLobby()}
 function statLine(st){st=st||{};return`<span>1v1 <b>${st.wins||0}–${st.losses||0}</b></span><span>Free-for-all wins <b>${st.ffaWins||0}/${st.ffa||0}</b></span><span>Tournaments won <b>${st.tourWins||0}/${st.tours||0}</b></span>`}
 async function renderMe(){if(!ME)return;const u=await NET.get('users/'+ME.id);$('lbStats').innerHTML=statLine(u&&u.stats)}
-function renderLobby(){const sec=$('lobby');if(!sec)return;
+function renderLobby(){const sec=$('lobby');if(!sec)return;renderLbParts();
   $('lbNet').textContent=NETERR||(NET?(NET.kind==='local'?'Test mode: this browser only':''):'Connecting…');
   $('lbSign').classList.toggle('hide',!NET||!!ME);$('lbMe').classList.toggle('hide',!ME);$('lbNoRoom').classList.toggle('hide',!ME||!!RCODE);$('lbRoom').classList.toggle('hide',!ME||!RCODE||!ROOM);
   $('lbSaved').classList.toggle('hide',!ME);
@@ -1576,7 +1606,8 @@ function renderLobby(){const sec=$('lobby');if(!sec)return;
       <div><h3>Rules${iHost?'':' (host sets these)'}</h3>
         <label>Mode ${sel('mode',[['ffa','Free-for-all: everyone in one arena'],['tour','Tournament: 1v1 bracket']],R.mode)}</label>
         <label>Team value limit ${sel('limit',MP_LIMITS.map(x=>[x,'$'+x]),R.limit)}</label>
-        <label>Bots per team ${sel('bots',[1,2,3,4,5].map(x=>[x,x]),R.bots)}</label></div>
+        <label>Bots per team ${sel('bots',[1,2,3,4,5].map(x=>[x,x]),R.bots)}</label>
+        <p class="small mute">Parts: ${Object.keys(R.ban||{}).length?Object.keys(R.ban).length+' banned':'all allowed'} · ${['','no upgrades','upgrades up to Mk II','upgrades up to Mk III','all upgrades'][mpMk()]} · <a href="#" id="lbPartsLink" style="color:#9fc1ff">${iHost?'edit':'see list'}</a></p></div>
       <div><h3>Your team</h3><div class="lbteam">${sq.length?sq.map(b=>`<span title="${esc(b.name)}">${icon(b,0)}</span>`).join(''):'<span class="mute">No bots in your lineup</span>'}</div>
         <p class="${v>R.limit||sq.length>R.bots?'over':'mute'}">${sq.length}/${R.bots} bots · $${v} / $${R.limit}</p>
         <div class="row2b"><button id="lbEdit">Edit team</button><button id="lbReady" class="${me.ready?'':'go'}">${me.ready?'Not ready':'Ready'}</button></div>
@@ -1597,7 +1628,7 @@ $('lbJoin').addEventListener('click',async()=>{try{await joinRoom($('lbCode').va
 $('lbSave').addEventListener('click',()=>saveTeam());
 $('lbTeams').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.load)loadTeam(t.dataset.load);
   if(t.dataset.del){if(t.dataset.arm){await NET.set(`users/${ME.id}/teams/${t.dataset.del}`,null);renderTeams()}else{t.dataset.arm=1;t.textContent='Tap to delete'}}});
-$('lbRoom').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+$('lbRoom').addEventListener('click',e=>{if(e.target.id==='lbPartsLink'){e.preventDefault();show('parts');return}const t=e.target.closest('button');if(!t)return;
   if(t.id==='lbLeave')leaveRoom();else if(t.id==='lbEdit')show('hangar');else if(t.id==='lbReady')toggleReady();else if(t.id==='lbStart')startMatch();
   else if(t.id==='lbRewatch'){if(TOUR)watchTour(Math.max(0,TOUR.seen-1));else if(MPM)startBattle('mp')}
   else if(t.dataset.watch)watchTour(+t.dataset.watch);else if(t.dataset.reveal){TOUR.seen=TOUR.br.matches.length;renderLobby()}});
