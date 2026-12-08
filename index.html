@@ -753,12 +753,12 @@ function renderGarage(){
   {const rc=S.team.reduce((s,b)=>s+repairCost(b),0);if(rc)$('lineup').insertAdjacentHTML('beforeend',`<button class="slot empty rep" id="repAll" style="border-style:solid"${S.cash<Math.min(...S.team.filter(repairCost).map(repairCost))?' disabled':''}>Repair all · $${rc}</button>`)}
   const msg=teamMsg();$('gMsg').textContent=msg;$('cMsg').textContent=msg;gMsgT='';
   // roster
-  $('rosterInfo').textContent=`Tap "Add to lineup" to send a bot into battle · ${S.team.length} of 8 slots used`;
+  $('rosterInfo').textContent=`Tap "Add to lineup" to send a bot into battle · ${inMP?S.team.length+' bots':`${S.team.length} of 8 slots used`}`;
   const em=emergency();
   $('bench').innerHTML=S.team.map((b,i)=>`<article class="bot${b.on?' in':''}${b.broken?' broken':''}"><div class="ped">${icon(b)}<span${b.broken?' style="color:var(--red)"':''}>${b.broken?'DESTROYED':b.on?'IN LINEUP':'BENCH'}</span></div>
     <div style="display:flex;flex-direction:column;gap:5px;min-width:0"><h3>${esc(b.name)}<small>$${val(b)}</small></h3><div class="parts">${g(CH,b.c).n} · ${g(AR,b.a).n} · ${wName(b)}</div><div class="sb"><span>Condition</span><div class="bar"><i style="width:${Math.max(3,cond(b))}%;background:${cc(b)}"></i></div></div>${statBars(b)}<div>${orderTags(b)}</div></div>
     <div class="bb">${b.broken?`<button class="tg" disabled>Repair to field</button>`:`<button class="tg${b.on?' on':''}" data-on="${i}" aria-pressed="${b.on}"${!b.on&&sq.length>=mx?' disabled':''}>${b.on?'✓ In lineup':'Add to lineup'}</button>`}<button data-ed="${i}">Workshop</button>${repairCost(b)?(em&&b.broken?`<button class="rep" data-rep="${i}" data-free="1" style="grid-column:1/-1">Free emergency repair</button>`:`<button class="rep" data-rep="${i}" style="grid-column:1/-1"${S.cash<repairCost(b)?' disabled':''}>Repair · $${repairCost(b)}</button>`):''}</div></article>`).join('')
-    +(S.team.length<8?`<button class="add" id="addBtn">+ Build a new bot${S.team.length?'':' (start here)'}</button>`:'');
+    +(inMP||S.team.length<8?`<button class="add" id="addBtn">+ Build a new bot${S.team.length?'':' (start here)'}</button>`:'');
   $('scoutH').innerHTML=scoutHTML();renderCareer();renderParts();
   const nf=$('navFight');nf.textContent=fightLabel();nf.disabled=!canFight();renderFriend();if(inMP)sendPreview();
 }
@@ -1578,7 +1578,7 @@ async function saveTeam(){const sq=squad();if(!sq.length)return lbMsg('Your line
   const ts=await NET.get(`users/${ME.id}/teams`)||{};if(Object.keys(ts).length>=12)return lbMsg('You can keep 12 saved teams. Delete one first.');
   await NET.set(`users/${ME.id}/teams/t${Date.now().toString(36)}`,{name,code:await teamCode(),val:teamVal(),n:sq.length});$('lbTName').value='';lbMsg(`Saved "${name}".`);renderTeams()}
 async function loadTeam(k){const t=await NET.get(`users/${ME.id}/teams/${k}`);if(!t)return;let d;try{d=await readCode(t.code)}catch(e){return lbMsg(typeof e==='string'?e:'That team could not be loaded.')}
-  for(const b of S.team)b.on=false;const room=8-S.team.length;if(d.team.length>room)S.team.splice(0,d.team.length-room);
+  for(const b of S.team)b.on=false;
   for(const b of d.team)S.team.push(fixBot({...b,on:true,dmg:0,broken:false}));save();renderGarage();lbMsg(`Loaded "${t.name}" into your lineup.`);renderLobby()}
 async function renderTeams(){const el=$('lbTeams');if(!ME){el.innerHTML='';return}const ts=await NET.get(`users/${ME.id}/teams`)||{};const ks=Object.keys(ts).sort().reverse();
   el.innerHTML=ks.length?ks.map(k=>`<div class="lbrow"><span><b>${esc(ts[k].name)}</b><small> · ${ts[k].n} bot${ts[k].n>1?'s':''} · $${ts[k].val}</small></span><button data-load="${k}">Load</button><button data-del="${k}" class="ghost">Delete</button></div>`).join(''):'<p class="mute">No saved teams yet.</p>'}
