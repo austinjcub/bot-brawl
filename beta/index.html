@@ -66,10 +66,10 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 @media(max-width:820px){.lbgrid{grid-template-columns:minmax(0,1fr)}}
 .lbps{display:flex;flex-direction:column;gap:6px}
 .lbp{display:grid;grid-template-columns:14px 1fr;align-items:center;column-gap:8px;background:#26282c;border-radius:10px;padding:7px 10px}
-.lbp i{width:12px;height:12px;border-radius:50%}.lbpics{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px}.lbpics:empty{display:none}.lbpics img{width:34px;height:34px}
+.lbp i{width:12px;height:12px;border-radius:50%}.lbpics{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px}.lbpics:empty{display:none}.lbpics img{width:56px;height:56px}
 .swatches{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#lobby .dark .sw{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:3px solid transparent}#lobby .dark .sw.on{border-color:#fff;box-shadow:0 0 0 2px #000}#lobby .dark .sw:disabled{opacity:.2}.lbp small{grid-column:2/-1;color:#b9b6ae}.lbp.off{opacity:.5}
 .tagc{justify-self:start;font-size:11px;font-weight:700;background:#3a3d44;border-radius:6px;padding:1px 6px;margin-left:4px}
-.lbteam{display:flex;flex-wrap:wrap;gap:4px;min-height:52px}.lbteam img{width:48px;height:48px}
+.lbteam{display:flex;flex-wrap:wrap;gap:4px;min-height:52px}.lbteam img{width:64px;height:64px}
 .row2b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .small{font-size:12px}
 .lbstart{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}.lbstart .go{font:18px "Russo One",sans-serif;min-height:50px;padding:0 22px}
@@ -376,7 +376,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
       <div class="team red"><b id="vsRedName">Rivals</b><div class="row2" id="vsRed"></div></div>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px"><button class="go" id="vsGo">Start the fight</button><button id="vsBack" style="background:transparent;color:#fff;border-color:#55585e">Adjust my bots</button></div>
     </div>
-    <div class="res hide" id="res"><div><h2 id="resT"></h2><div class="cash" id="resCash"></div><p id="resP"></p><div class="ucards" id="resCards"></div><div class="wallet" id="resWallet"></div><div class="rbtns"><button class="go" id="resBtn">Back to hangar</button><button id="rpBtn">Watch replay</button><button id="rmBtn">Rematch</button><button id="rnBtn" class="hide">Next tournament</button></div></div></div>
+    <div class="res hide" id="res"><div><h2 id="resT"></h2><div class="cash" id="resCash"></div><p id="resP"></p><div class="ucards" id="resCards"></div><div class="wallet" id="resWallet"></div><div class="rbtns"><button class="go" id="resBtn">Back to hangar</button><button id="rpBtn">Watch replay</button><button id="rmBtn">Rematch</button><button id="rcBtn" class="ghost">Copy replay code</button><button id="rnBtn" class="hide">Next tournament</button></div></div></div>
   </div>
   <p class="note">Bots follow the movement and targeting orders you set in the Workshop, and the label under each bot shows what it's doing. Tournaments are played in rounds (up to Quarterfinal, Semifinal and Final), and the prize comes after the Final. Damage carries over between fights until you repair it, and beaten teams sometimes leave a part behind. Watch replay reruns the exact same fight. Pillars block shots and movement. After 50 seconds a red zone closes in from the edges.</p>
 </section>
@@ -1201,6 +1201,9 @@ function step(){
       if(W.sup){const mates2=U.filter(m=>m.side===u.side&&m.hp>0&&!m.decoy&&(m!==u||AC.selfA)&&Math.hypot(m.x-u.x,m.y-u.y)<=R);if(mates2.length){u.cd=W.cd;for(const m of mates2)supApply(u,W,m,false);FX.push({x:u.x,y:u.y,r:R*.7,m:R,l:14,c:W.sup==='heal'?'rgba(60,207,110,.18)':'rgba(41,182,246,.18)'})}
         if(AC.repulse)for(const e of U)if(e.side!==u.side&&e.hp>0){const dx=e.x-u.x,dy=e.y-u.y,l=Math.hypot(dx,dy)||1;if(l<R*.7){e.x+=dx/l*6;e.y+=dy/l*6}}}
       else{const hit=U.filter(e=>e.side!==u.side&&e.hp>0&&Math.hypot(e.x-u.x,e.y-u.y)<=R);if(hit.length){u.cd=W.cd;for(const e of hit){dmg(e,W.d);if(AC.stun)e.stunT=Math.max(e.stunT,AC.stun);FX.push({b:1,x:u.x,y:u.y,x2:e.x,y2:e.y,l:10,c:'#b388ff',z:1})}FX.push({x:u.x,y:u.y,r:R*.8,m:R,l:12,c:'rgba(179,136,255,.15)'})}}}
+    // body-blocked melee: if the target is out of reach, strike the nearest enemy in reach in front of the bot (Austin, Dec 2026)
+    if(!AC&&u.cd<=0&&!u.w.rg&&!u.w.sup&&!ally&&d>rg){const rch=u.r+12+(u.w.rch||0),bk=U.filter(e=>e.side!==u.side&&e.hp>0&&e!==t&&Math.hypot(e.x-u.x,e.y-u.y)<=rch+e.r&&Math.abs(angDiff(Math.atan2(e.y-u.y,e.x-u.x),u.ang))<=.9);
+      if(bk.length){const e=bk.reduce((a,b)=>Math.hypot(b.x-u.x,b.y-u.y)<Math.hypot(a.x-u.x,a.y-u.y)?b:a);u.cd=u.w.cd*(.9+rnd()*.2);meleeHit(u,e,u.w)}}
     if(!AC&&u.cd<=0&&d<=rg&&d>=(u.w.mn||0)&&aimed&&(ally===!!u.w.sup)&&(los||(u.w.cls&&u.w.cls.home))){u.cd=u.w.cd*(.9+rnd()*.2);const W=u.w;
       if(W.sup){const C=W.cls||{},pts=[t,...U.filter(m=>m.side===u.side&&m.hp>0&&!m.decoy&&m!==u&&m!==t&&Math.hypot(m.x-u.x,m.y-u.y)<=W.rg).sort((a,b)=>a.hp/a.max-b.hp/b.max).slice(0,(C.beams||1)-1)];
         for(const q of pts)supApply(u,W,q,true);
@@ -1360,6 +1363,17 @@ async function teamCode(){const sq=squad();if(!sq.length)return'';
   const raw=new TextEncoder().encode(JSON.stringify({b:sq.map(b=>[String(b.name).slice(0,20),b.c,b.a,b.w,b.up||0,packR(b.move),packR(b.aim),packR(b.smove),packR(b.saim)])}));
   if(typeof CompressionStream==='function'){try{return FR_V+'z'+b64e(await pipeTo(raw,new CompressionStream('deflate-raw')))}catch(e){}}
   return FR_V+'j'+b64e(raw)}
+// replay codes: the last fight (teams incl. carried damage, seed, arena) packed so it can be pasted to someone and re-run exactly.
+// tools/replay.js decodes one and steps through the fight.
+const packBot=b=>[String(b.name).slice(0,20),b.c,b.a,b.w,b.up||0,packR(b.move),packR(b.aim),packR(b.smove),packR(b.saim),b.dmg||0];
+async function replayCode(){if(!LAST)return'';const mp=LAST.mp;
+  const d=mp?{k:'mp',seed:LAST.seed,size:mp.size,lay:mp.lay,label:mp.label,s:mp.sides.map((sd,i)=>({n:sd.name,c:SCOL[i]||sd.color||'',b:sd.team.map(packBot)}))}
+    :{k:'car',seed:LAST.seed,size:TOURN[LAST.t-1].size,lay:LAST.t,label:TOURN[LAST.t-1].n,s:[{n:'Player',b:LAST.team.map(packBot)},{n:'Rivals',b:LAST.en.map(packBot)}]};
+  d.v=MPV;d.at=new Date().toISOString();const raw=new TextEncoder().encode(JSON.stringify(d));
+  try{return'BBR1z'+b64e(await pipeTo(raw,new CompressionStream('deflate-raw')))}catch(e){return'BBR1j'+b64e(raw)}}
+$('rcBtn').addEventListener('click',async()=>{const c=await replayCode(),b=$('rcBtn');if(!c)return;
+  try{await navigator.clipboard.writeText(c);b.textContent='Copied ✓'}catch(e){if(navigator.share){try{await navigator.share({text:c})}catch(e2){}}else{b.textContent='Copy failed'}}
+  setTimeout(()=>b.textContent='Copy replay code',2000)});
 async function readCode(code){code=String(code||'').replace(/\s+/g,'');const bad="That doesn't look like a Bot Brawl team code. Ask for it again and paste the whole thing.";
   if(!code.startsWith(FR_V)||code.length<8)throw bad;let d;
   try{let u8=b64d(code.slice(4));if(code[3]==='z')u8=await pipeTo(u8,new DecompressionStream('deflate-raw'));else if(code[3]!=='j')throw 0;d=JSON.parse(new TextDecoder().decode(u8))}catch(e){throw bad}
@@ -1378,7 +1392,7 @@ function fightCheck(){return fnv(U.map(u=>u.side+':'+u.hp.toFixed(4)).join('|')+
 // Austin's Firebase project. This config is public by design: it ships in every Firebase web app. Access is set by firebase-rules.json.
 const FB_CONFIG={apiKey:"AIzaSyD4Z6mRB5b3LRZLZwv2SxwvuHwj_Gbnins",authDomain:"bot-brawl-9c79b.firebaseapp.com",databaseURL:"https://bot-brawl-9c79b-default-rtdb.firebaseio.com",
   projectId:"bot-brawl-9c79b",storageBucket:"bot-brawl-9c79b.firebasestorage.app",messagingSenderId:"697333526191",appId:"1:697333526191:web:c6530659b928147d8b6e5a"};
-const MPV=1; // bump when anything that changes fight results ships, so mixed versions can't share a lobby
+const MPV=2; // bump when anything that changes fight results ships, so mixed versions can't share a lobby
 // ?p=name gives a tab its own sign-in and garage, so one browser can play itself in ?net=local test mode
 const TABK=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('p'))||'';
 const MP_LIMITS=[600,900,1200,1500,2000,2500,3000,4000];
