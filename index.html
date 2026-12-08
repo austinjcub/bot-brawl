@@ -33,14 +33,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .top h1{font-size:clamp(30px,7vw,44px);color:var(--acc)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
 .stats b{font-size:18px;white-space:nowrap}
+.modepill{font:700 13px Inter,sans-serif;vertical-align:middle;letter-spacing:.06em;text-transform:uppercase;background:var(--acc);color:#fff;border-radius:999px;padding:3px 10px;margin-left:6px}
+.modebtn{background:transparent;color:#fff;border-color:#55585e;min-height:40px;order:3}
+.mpmode .top{border-bottom-color:var(--blue)}.mpmode .top h1{color:#6fa3ff}.mpmode .modepill{background:var(--blue)}
+.mpmode .tabbar{border-top-color:var(--blue)}.mpmode .tabbar button[aria-current=page]{background:var(--blue);color:#fff}
+.mpmode .tabbar [data-go=lobby]{order:-1}
+body:not(.mpmode) .tabbar [data-go=lobby],.mpmode .tabbar [data-go=career],.mpmode .friend{display:none!important}
 </style>
 <header class="top"><div class="in">
-  <h1>Bot Brawl</h1>
+  <h1>Bot Brawl <span class="modepill" id="modePill">Career</span></h1>
+  <button id="modeBtn" class="modebtn">🌐 Play online</button>
   <div class="stats"><span>Cash <b id="sCash"></b></span><span>Arena <b id="sRound"></b></span><span>Wins <b id="sWins"></b></span></div>
 </div></header>
 
 <main class="wrap">
-<div class="mpstrip" id="mpStrip"><b>Online garage</b><span>Free build with every part. Lobbies limit your lineup's total value.</span><button id="mpBack">Back to lobby</button><button id="mpCareer" class="ghost">Career</button></div>
+<div class="mpstrip" id="mpStrip"><b>Online mode</b><span>These are your online bots: free build with every part, limited by the lobby's value limit. Your career bots are kept separately.</span><button id="mpBack">Go to lobby</button></div>
 <style>
 .mpstrip{display:none;align-items:center;flex-wrap:wrap;gap:6px 12px;background:#1f2a44;color:#fff;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
 .mpstrip span{flex:1;color:#c8d6f5;min-width:200px}.mpstrip button{min-height:36px;border-color:#55585e;background:transparent;color:#fff}.mpstrip #mpBack{background:var(--blue);border-color:var(--blue)}
@@ -139,7 +146,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 </style>
 <section id="hangar" class="scr">
   <div class="dark lineup">
-    <div class="top2"><h2>Battle lineup</h2><span class="mute" id="luInfo"></span></div>
+    <div class="top2"><h2 id="luTitle">Battle lineup</h2><span class="mute" id="luInfo"></span></div>
     <div class="runbar hide" id="runBar"></div>
     <div class="meter"><i id="luMeter"></i></div>
     <div id="scoutH"></div>
@@ -155,7 +162,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
     </div>
     <div class="gmsg" id="frMsg"></div>
   </div>
-  <div class="sec-h"><h2>Your bots</h2><span id="rosterInfo"></span></div>
+  <div class="sec-h"><h2 id="rosterTitle">Your bots</h2><span id="rosterInfo"></span></div>
   <div class="roster" id="bench"></div>
 </section>
 
@@ -392,7 +399,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 @media(max-width:520px){.tabbar{padding:8px 6px}.tabbar .in{gap:4px}.tabbar button{padding:0 4px;font-size:13px;min-width:0}.tabbar .fightb{font-size:14px;white-space:nowrap}}
 </style>
 <nav class="tabbar" aria-label="Main"><div class="in">
-  <button data-go="career">Career</button><button data-go="hangar" aria-current="page">Hangar</button><button data-go="editor">Workshop</button><button data-go="parts">Parts</button><button data-go="lobby">Online</button>
+  <button data-go="career">Career</button><button data-go="hangar" aria-current="page">Hangar</button><button data-go="editor">Workshop</button><button data-go="parts">Parts</button><button data-go="lobby">Lobby</button>
   <button class="fightb" id="navFight">Fight</button>
 </div></nav>
 
@@ -1455,7 +1462,11 @@ function signOut(){leaveRoom();ME=null;localStorage.removeItem('bb_me'+TABK);ren
 const MPKEY='botbrawl1_online'+TABK;
 function swapSave(online){if(online===inMP)return;save();inMP=online;KEY=online?MPKEY:'botbrawl1';S=loadSave(KEY);
   if(online)Object.assign(S,{cash:999999,best:TOURN.length,sel:TOURN.length,run:null});
-  draft=null;document.body.classList.toggle('mpmode',online);save();renderGarage()}
+  draft=null;document.body.classList.toggle('mpmode',online);
+  try{localStorage.setItem('bb_mode'+TABK,online?'online':'career')}catch(e){}
+  $('modePill').textContent=online?'Online':'Career';$('modeBtn').textContent=online?'🏆 Back to career':'🌐 Play online';
+  $('luTitle').textContent=online?'Online team':'Battle lineup';$('rosterTitle').textContent=online?'Your online bots':'Your bots';
+  save();renderGarage()}
 
 // ---- rooms ----
 const rulesOf=()=>(ROOM&&ROOM.rules)||{mode:'ffa',limit:1500,bots:3};
@@ -1592,8 +1603,9 @@ $('lbRoom').addEventListener('click',e=>{const t=e.target.closest('button');if(!
   else if(t.dataset.watch)watchTour(+t.dataset.watch);else if(t.dataset.reveal){TOUR.seen=TOUR.br.matches.length;renderLobby()}});
 $('lbRoom').addEventListener('change',e=>{const t=e.target.closest('select');if(t&&t.dataset.rule)setRules(t.dataset.rule,t.dataset.rule==='mode'?t.value:+t.value)});
 $('mpBack').addEventListener('click',()=>show('lobby'));
-$('mpCareer').addEventListener('click',()=>show('career'));
+$('modeBtn').addEventListener('click',()=>show(inMP?'career':'lobby'));
 renderGarage();
+if(typeof localStorage!=='undefined'&&localStorage.getItem('bb_mode'+TABK)==='online')show('lobby'); // come back in the mode you left
 }
 </script>
 </body>
