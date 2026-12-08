@@ -70,6 +70,7 @@ The game script is a single `{ ... }` block, so nothing leaks to `window`. In br
   - The `intel` text tells the player, on the scouting panel and the VS screen.
 
 ## Design decisions (keep these unless Austin says otherwise)
+- **Body-blocked melee hits the blocker** (Austin, Dec 2026): if a melee bot's target is out of reach, it strikes the nearest enemy in reach within ±0.9 rad of its facing. Small effect in the sim (fights a second or so shorter).
 - **Ranged bots get no automatic defensive behavior.** Austin wants players to set kite or retreat orders themselves.
 - **Economy:**
   - Start with $750 cash. Repairs cost ~30% of bot value × damage, or 35% if the bot is destroyed. Selling a damaged bot deducts its repair cost, and a damaged bot must be repaired before it can be dismantled.
@@ -129,5 +130,6 @@ A roguelite run could use salvage-only parts, random events between fights, and 
 - Still undecided: camera (angled 3/4 or straight top-down) and whether the style covers the whole game or just the bots.
 
 ## Testing tips
+- **Replays from Austin:** the results screen has "Copy replay code" (`BBR1…`, `replayCode()`): teams incl. carried damage, seed, arena, layout. Run `node tools/replay.js <code>` (or `--file`, `--every 1`, `--unit Name`) to re-run it and print a timeline, damage and the fight check. Codes only replay exactly on the same game version (`v` in the code = MPV).
 - **Balance:** use `tools/sim.js`. Compare before and after over 20+ fights, alternating pillars on and off.
 - **UI:** use Playwright with Chrome at about 1210×650 (tablet) and 400×800 (phone).

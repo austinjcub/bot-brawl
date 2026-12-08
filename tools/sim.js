@@ -20,7 +20,10 @@ globalThis.BB={TOURN,ARENA,CH,AR,WP,CLS,UNLOCK,PRESETS,g,val,wt,keyBot,kids,root
     U=teams.flatMap((t,s)=>t.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),s,i,t.length)));
     B=[];FX=[];T=0;LASTD=0;done=false;BT=TOURN[0];MODE='replay';let n=0;while(!done&&n<20000){step();n++}
     const order=ffaRank(),hp=teams.map((_,s)=>sideHp(s));
-    return{order,seconds:T/1000,hp,out:[...OUT]}}};
+    return{order,seconds:T/1000,hp,out:[...OUT]}},
+  // run any fight tick by tick (used by tools/replay.js). sides: [{name,color,team:[bots]}]. onTick(T,U) after every 16 ms step.
+  run(sides,{seed,size,lay},onTick){HEADLESS=true;setupFight(sides,seed,size,lay);BT=TOURN[0];MODE='replay';let n=0;
+    while(!done&&n<20000){step();n++;if(onTick)onTick(T,U)}HEADLESS=false;return{rank:ffaRank(),hp:sides.map((_,s)=>sideHp(s)),check:fightCheck(),seconds:T/1000}}};
 `;
 const el=()=>new Proxy(function(){},{get:(t,p)=>p==='classList'?{toggle(){},add(){},remove(){},contains(){return false}}:p==='getContext'?()=>new Proxy({},{get:()=>()=>{}}):p==='addEventListener'?()=>{}:p==='dataset'?{}:p==='style'?{setProperty(){}}:p==='children'?[]:p==='querySelectorAll'?()=>[]:p==='clientWidth'||p==='clientHeight'?0:'',set:()=>true});
 const ctx={console,Math,JSON,Date,performance:{now:()=>0},
