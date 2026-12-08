@@ -868,45 +868,60 @@ $('eScrap').addEventListener('click',()=>{if(orig&&repairCost(orig)){$('eMsg').t
 
 // ---------- enemies ----------
 const ALL=[];for(const c of CH)for(const a of AR)for(const w of WP.filter(x=>x.id!=='none')){const b={c:c.id,a:a.id,w:w.id};if(wt(b)<=c.cap)ALL.push(b)}
-// ---- adaptive rivals: they study how you fight and build to counter it ----
-// a rolling profile of your fielded teams (recent fights count most)
-function teamProfile(team){const p={melee:0,long:0,sup:0,kite:0,charge:0,hold:0,n:team.length||1};
-  for(const b of team){const w=g(WP,b.w),mv=(b.move||[]).map(r=>r.d);
-    if(w.sup)p.sup++;else if(!w.rg)p.melee++;else if(w.rg>=240)p.long++;
-    if(!w.sup){if(mv.includes('kite')||mv.includes('hold'))p[mv.includes('kite')?'kite':'hold']++;if(mv.includes('charge')||mv.includes('pin'))p.charge++}}
-  for(const k of['melee','long','sup','kite','charge','hold'])p[k]/=p.n;return p}
-function learn(team){const p=teamProfile(team),o=S.prof||{};S.prof={};for(const k of['melee','long','sup','kite','charge','hold'])S.prof[k]=o[k]==null?p[k]:o[k]*.6+p[k]*.4;S.prof.fights=(o.fights||0)+1}
-// what the rivals will do about it
-function counterPlan(){const p=S.prof;if(!p||p.fights<2)return null;
-  const rangedKite=Math.max(p.kite,p.long)+(p.long&&p.kite?.2:0),rush=Math.max(p.melee,p.charge);
-  const plans=[['rush',rangedKite,'Built to swarm your long-range kiters: armored mid-range bots that surround you'],
-    ['kite',rush,'Built to kite your melee chargers: ranged bots that back off when you get close'],
-    ['rush',p.hold+.1,'Built to swarm bots that hold still: armored bots that surround you']];
-  plans.sort((x,y)=>y[1]-x[1]);const [k,v,txt]=plans[0];if(v<.45)return p.sup>=.25?{k:'sup',w:.6,txt:'Your support bots are marked: they will be targeted first',sup:true}:null;
-  return{k,w:Math.min(1,(v-.3)/.5),txt:txt+(p.sup>=.25?'. Your support bots will be targeted first':''),sup:p.sup>=.25}}
+// ---- adaptive rivals: they study the lineups you keep using and build to beat them ----
+// Counter table, made by tools/counters.js with the battle simulator: for each arena size, the win rate of a rival
+// team using one weapon + order set against a player team using one weapon + order style. One letter per cell, a=0% … z=100%.
+const CTAB={"S":{"p":"mg/surround,mg/charge,mg/kite,mg/hold,mg/auto,fire/surround,fire/charge,fire/kite,fire/hold,fire/auto,saw/surround,saw/charge,jack/surround,jack/charge,cannon/surround,cannon/charge,cannon/kite,cannon/hold,cannon/auto","r":"mg/auto,mg/kite,mg/surround,mg/pin,fire/auto,fire/kite,fire/surround,fire/pin,saw/charge,saw/pin,saw/surround,jack/charge,jack/pin,jack/surround,cannon/auto,cannon/kite,cannon/surround,cannon/pin,nail/auto,nail/kite,nail/surround,nail/pin,laser/auto,laser/kite,laser/surround,laser/pin","m":"aajjdaaqztdattjzqxzaaltatawztaazwwzouqaajjdaaqtnaaaazztztnnazadaqtjaaajzzuzzanaaaagjnnqjzzqzjqjagaaajqgngztzznzdgnaaaaaaaddgnanjwzjzwwzdzdgqawgaawzzztzzazazaaaajaaajzwzdzaatazaadawaaatqnzgzantazaagaaaaanwqzazaaaaaaaaaaaaaadqzataadaaaaaaaaaagdazawaadaaaaaaaaaaadqzawaaaazaaajzdaaaadzgzjaaazaaadzgaaaantjznaaaaaaaawaaaaarjnwjaaaaaaaaaaaaaanzaagaaanaaawzgdatzgzgzwaajndjawzqaaztzzawqaaaagaagwjaaadzznzqaadadaadgaaaadzzqzzaaazaaaazadawjattzgaaazaaagzdagqjzjzzwaaadaaaazaaaaaanttjaaaaaaaaaaaaaaqzawa"},"M":{"p":"mg/surround,mg/charge,mg/kite,mg/hold,mg/auto,fire/surround,fire/charge,fire/kite,fire/hold,fire/auto,saw/surround,saw/charge,jack/surround,jack/charge,cannon/surround,cannon/charge,cannon/kite,cannon/hold,cannon/auto,nail/surround,nail/charge,nail/kite,nail/hold,nail/auto,laser/surround,laser/charge,laser/kite,laser/hold,laser/auto","r":"mg/auto,mg/kite,mg/surround,mg/pin,fire/auto,fire/kite,fire/surround,fire/pin,saw/charge,saw/pin,saw/surround,jack/charge,jack/pin,jack/surround,cannon/auto,cannon/kite,cannon/surround,cannon/pin,nail/auto,nail/kite,nail/surround,nail/pin,laser/auto,laser/kite,laser/surround,laser/pin,rocket/auto,rocket/kite,rocket/surround,rocket/pin,plasma/auto,plasma/kite,plasma/surround,plasma/pin,tesla/auto,tesla/kite,tesla/surround,tesla/pin","m":"aaaaaaaawadaqaaaaaaaaadadwaaaaaagaaaazajdzwaaaaaaaazaalaaaaaaaaaaaaaaagdaaaqqaaawofraziaaagaaaaaaaagatwaqjqqazgwzazadzgtjaadngzzzznzdztzztxzzzjzzagdggddjznzzzzizatwwzaqnjzaugzznzzaddzwzwzzzzzzzzzgzzzzgzozzwzztwazqzzzzzzzzzzzjzzzznzodwaqdaaaaaaazwqzfzqnzazawzazjaqaxaaaadadttzazazadzazadzazagzazaadaaaajnwqzazdazazadzazaaaaaaaaaaaaaiadjaaaawaaadzazaaaadaaaaaaaadjatanaanazaazadadaaaaaaaaaaaajataaaawanaawaaaaaanaaaazaaaaaaaaaaaaazaaaadaaaazaaaazagaucaaaqaaaazaaaaaaaaaaaaaadaaaaaaaaaaaaaoaaaacaaaaaaaaaaaaaaaaaaaaaaaaagaaaaaaaaaaaatagawdaaaaaaaaaajdaadaaajaaaazazdzwaaagaaaaqdadaaaaaaaaaaaaajdjagddngddawonnazaaaaaaaaaaaaadgngadgnoazqqzawaaaazaaaazanazqaaawaaaazadaalgaaazaaaazazazrdaqzqjgqzngjnuqaaaaaaaaqaaaccaadaaaaizdaajqgaaaaaaaaaaaaaagaadddajqdnjanjaaawaaaazagaqaaaataaaazaaaaaaaaazaaaazadajdaaazaaaazaaaadaaaanaaaaraaaaaaaaaaaaaiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaraaaazajdtnaaaaaaaazaaaaaaaaazaaaazagjtgaaawaaaazaaaaaaaaaaaaaawaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagataaaaaaaaaaaaaaaaaaaaaaaatawgzjaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"L":{"p":"mg/surround,mg/charge,mg/kite,mg/hold,mg/auto,fire/surround,fire/charge,fire/kite,fire/hold,fire/auto,saw/surround,saw/charge,jack/surround,jack/charge,cannon/surround,cannon/charge,cannon/kite,cannon/hold,cannon/auto,nail/surround,nail/charge,nail/kite,nail/hold,nail/auto,laser/surround,laser/charge,laser/kite,laser/hold,laser/auto,rocket/surround,rocket/charge,rocket/kite,rocket/hold,rocket/auto,plasma/surround,plasma/charge,plasma/kite,plasma/hold,plasma/auto,tesla/surround,tesla/charge,tesla/kite,tesla/hold,tesla/auto,rifle/surround,rifle/charge,rifle/kite,rifle/hold,rifle/auto","r":"mg/auto,mg/kite,mg/surround,mg/pin,fire/auto,fire/kite,fire/surround,fire/pin,saw/charge,saw/pin,saw/surround,jack/charge,jack/pin,jack/surround,cannon/auto,cannon/kite,cannon/surround,cannon/pin,nail/auto,nail/kite,nail/surround,nail/pin,laser/auto,laser/kite,laser/surround,laser/pin,rocket/auto,rocket/kite,rocket/surround,rocket/pin,plasma/auto,plasma/kite,plasma/surround,plasma/pin,tesla/auto,tesla/kite,tesla/surround,tesla/pin,rifle/auto,rifle/kite,rifle/surround,rifle/pin","m":"aaadaaaagaaaaaaaaaaaaadadnaaazzdzzazaaawzwzznzaaaaaadaaaazaaagaaaaaaaaawadaaaanzazzazagdtzzzwazaaaadaqdaaaaaaaaaaaadaadatjjzaqgzzgzqtzazqzzdzwuzanajdawgaaaaaaaaaadajaadazdwzazdzzazjtzaxjwzazznzazanznnzaaaaazgzzdzaagnzaqzwzazwzzzzzzzdzzzzzzzqzazddnazqaaatazqzzanajagndtjnzatdjzaxgnzazwzzoztgzadazztzzaaanaznzzzzdzzzzazzzzdzjzzjzqzzjzwzzazzwzazazzxzzaaanawwzzzzozzzzazzzzazqzzjzfzzjzqzzdzzqzazafzazaaaaaaaaazjzazaazazadzazaqzazjjzazazzazcqzazagqazaaaaaaaajaatazaatazaazazaazazaazazaatazaazazagzazaaaaaaaaagawazadzazaazazazzazaazazanzazadzazaazataaaaaaaaaaagaaadzaqadzazazzazwjzazajzazanzazaaiazaaaaaaaaaaaaaqaadawaazawaazazaazazaajazaazajaananaaaaaaaaaaaganaanaqaawawajzazaazazaajaoadzaaaaaawaaaazaaadaaaaaaaaazadaaidwzqzzgzdzqjztzzazandaaqznaaazaganaaaaqaaaazgaddzgqzdzzwztzqzzzzzazatgaagjgaaaaaaaaaaadaaaadwdnldqqzzzzzzzgzzzzqzzjzandaaawgaaaaaaaaadcajdaaazdwqaznzzazqzzazzwtgzwnzazadatxwaaazagajaaaaaaagqqtozazzzzzzztzdzzzzwzzjzazdnazzzaagzazdzadaatgajwzwntaztnzgzznzazzzzzzznzazazqwzzaaaaaaagjqtdztzwnzwzzazzzzrzzzzazzzzzzzzzanazzwzzaaaaaaaafwzdzwzzdzwzzdzwzzjztzzazzzzqzztzazaaatzgaaazarazaaaawaaaazajgnwqzzzzzuzzzzzzzzzqzdzzqazzzaaazazazggarzltqzzzrttzzzzzzzzzzzzzzzzzzzdzzaazznaaajaaaaaaajggaatzjzqtzwzzzzzzzzzzzzzzzzzanzgdtzqaaaaaaaaaaadqdcjjzfzztzzzzwzzzzzzzzzzzzzzazzaaazaaaazanaqaaaanaaaazaaaaaadzgnjawgzggalzjazaaaaanzgaaazardtaaadzaaaazaaadzdoztzqnttzqtgqztazaadaaadaaaaaaaaaaaaaaaaaanaaaaaanznztgznjgaalzgazacgaaaaaaaaaaaaaaaaaaaaaaaaaaaaadzaajdnaanaaaaaazaaaaaazaaaazawanaaaadaaaazaaaadaqzdzzgzqznwgqzzdzacdgatznaaazaztzaaaazaaatzgaaazagzazgjzqztznwzzazazdaaftjaaauaaadaaaaaaaaawaaaanazzqzznznzztjqztgzandaaaaaaaaaaaaaaaaaaaaaaaadaaadzzadgqzaazdagagjzadaaaaaaaaaaaqaqaaaaaaaaaaaaaaaagzaafaqaaaaaaaaazaaaaaaaaaaagazgzcaaaaaaaaaaaaaaaawaaaaaaaaaaadaazaaaaaaaaaaaaadagaaaaaaaaaaaaaaaagzadaazaaaaaagaazaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaizawaazadaaaaaadzaaaaadzaaaazawaxaaaazadagzdaaazawwzzwtnzzzzqzzzgwajatazzzaaqzjzzzitazzzwczzwuawzqzzzzzzzzzzzzzzzgqagdaadzaaaazagdaaaadaaaaazaaadaazzzzznzwzqngtzqgzaaiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaagwawaawajaaaaaazaad"}};
+const CT={};for(const z in CTAB){const t=CTAB[z],p=t.p.split(','),r=t.r.split(','),m={};r.forEach((rk,i)=>{m[rk]={};p.forEach((pk,j)=>{m[rk][pk]=(t.m.charCodeAt(i*p.length+j)-97)/25})});CT[z]=m}
+// rival order sets the table was built with
+const RORD={charge:[[['always','charge']],[['always','nearest']]],pin:[[['foewall','pin'],['always','charge']],[['foe30','weakest'],['always','weakest']]],
+  surround:[[['walled','center'],['always','surround']],[['always','focus']]],auto:[[['always','auto']],[['foe30','weakest'],['always','nearest']]],
+  kite:[[['close','retreat'],['walled','retreat'],['always','kite']],[['foe30','weakest'],['always','focus']]]};
+const RTXT={charge:'charge in',pin:'pin you against walls',surround:'surround you',auto:'close in',kite:'kite at range'};
+const PTXT={charge:'charging',surround:'surrounding',kite:'kiting',hold:'holding still',auto:'closing in'};
+// a player bot's style: base weapon + the move order it falls back on
+function botStyle(b){const w=g(WP,b.w);if(w.sup)return null;const mv=b.move||DEF_MOVE(),d=(mv.find(r=>r.i==='always')||mv[mv.length-1]).d;
+  const o=['kite','retreat'].includes(d)?'kite':d==='surround'?'surround':['charge','pin'].includes(d)?'charge':['hold','center'].includes(d)?'hold':'auto';
+  return b.w+'/'+(w.rg?o:o==='surround'?'surround':'charge')}
+function teamMix(team){const m={},st=team.map(botStyle).filter(Boolean);for(const k of st)m[k]=(m[k]||0)+1/st.length;
+  return{m,sup:team.filter(b=>g(WP,b.w).sup).length/(team.length||1),n:team.length}}
+// after every real fight: remember your lineup style (recent fights count most) and how much you repeat yourself
+function learn(team){const c=teamMix(team),o=S.prof&&S.prof.mix?S.prof:{mix:{},rep:0,sup:0,fights:0,fail:{}};
+  let same=0;for(const k in c.m)same+=Math.min(c.m[k],o.mix[k]||0);
+  const mix={};for(const k of new Set([...Object.keys(o.mix),...Object.keys(c.m)])){const v=(o.mix[k]||0)*.5+(c.m[k]||0)*.5;if(v>.02)mix[k]=v}
+  S.prof={mix,rep:o.fights?o.rep*.5+same*.5:0,sup:o.sup*.5+c.sup*.5,n:c.n,fights:(o.fights||0)+1,fail:o.fail||{}}}
+// counters that lost are tried less next time; counters that won are kept
+function rivalResult(en,rivalsWon){const f=S.prof&&S.prof.fail;if(!f)return;for(const k in f){f[k]*=.7;if(f[k]<.05)delete f[k]}
+  for(const k of new Set(en.map(b=>b.ck).filter(Boolean)))f[k]=Math.max(0,(f[k]||0)+(rivalsWon?-.5:1))}
+// how well a rival weapon + order set should do against your usual lineup (0–1), or null if untested
+function ctScore(size,rk){const t=CT[size]&&CT[size][rk],m=S.prof&&S.prof.mix;if(!t||!m)return null;let s=0,n=0;
+  for(const k in m)if(t[k]!=null){s+=t[k]*m[k];n+=m[k]}return n?s/n-.12*((S.prof.fail||{})[rk]||0):null}
+// which order set a rival weapon should use against you
+function bestOrd(size,wid){const w=g(WP,wid);let best=null;for(const o of(w.rg?['auto','kite','surround','pin']:['charge','pin','surround'])){const s=ctScore(size,wid+'/'+o);if(s!=null&&(!best||s>best[1]))best=[o,s]}return best}
+// counter strength: needs a couple of fights, grows when you repeat the same lineup style, and with tournament level
+function counterW(r){const p=S.prof;if(!p||!p.mix||p.fights<2)return 0;return Math.min(1,p.rep*1.15)*Math.min(1,.25+r/12)}
+const styleTxt=k=>{const[w,o]=k.split('/');return`${g(WP,w).n} bots ${PTXT[o]}`};
 let LASTINTEL='';
-function enemyTeam(T,round=2){const r=T.t,L=T.cap*([.8,.9,1][round]+Math.random()*.05),n=T.riv;
-  const plan=counterPlan(),cw=plan?plan.w*Math.min(1,.25+r/12):0;LASTINTEL=plan&&cw>.25?plan.txt:'';
-  // from test fights: armor always matters; mid-range sprayers that surround beat kiters and campers; armored ranged kiters beat chargers
-  const armS=b=>g(AR,b.a).hp/170,fitScore=b=>{const w=g(WP,b.w);if(!plan)return 0;
-    if(plan.k==='rush')return(w.rg>=100&&w.rg<=220?1:!w.rg?.3:0)+armS(b)*.6;
-    if(plan.k==='kite')return(w.rg>=140?.5+wdps(w)/40:0)+armS(b)*.6;return 0};
+function enemyTeam(T,round=2){const r=T.t,L=T.cap*([.8,.9,1][round]+Math.random()*.05),n=T.riv,sz=T.size;
+  const cw=counterW(r),sup=cw>.25&&S.prof.sup>=.25;
+  const armS=b=>g(AR,b.a).hp/170,fit0=b=>{const o=cw?bestOrd(sz,b.w):null;return o?o[1]:0};
   const share=L/n,team=[],names=[...ENAMES].sort(()=>Math.random()-.5);
   for(let i=0;i<n;i++){const fit=ALL.filter(b=>val(b)<=share&&(i>0||!g(WP,b.w).sup)&&[b.c,b.a,b.w].every(id=>(UNLOCK[id]||1)<=r+1));if(!fit.length)break;
     const best=Math.max(...fit.map(val));let pool=fit.filter(b=>val(b)>=best*.75);
-    {const sc=b=>val(b)/best+.35*armS(b)+cw*fitScore(b)+Math.random()*.25;pool=pool.map(b=>[sc(b),b]).sort((x,y)=>y[0]-x[0]).slice(0,4).map(x=>x[1])}
+    // each rival is a counter-pick with chance cw, so the more you repeat yourself the more of them come prepared
+    const cp=cw>.25&&Math.random()<cw;{const sc=b=>val(b)/best+.35*armS(b)+(cp?2.5*fit0(b):0)+Math.random()*.25;pool=pool.map(b=>[sc(b),b]).sort((x,y)=>y[0]-x[0]).slice(0,cp?2:4).map(x=>x[1])}
     const pk={...pool[Math.floor(Math.random()*pool.length)],up:null};
     for(;;){const ks=kids(pk.up||pk.w).filter(k=>UPT[CLS[k].t]<=r+1);if(!ks.length)break;const k=ks[Math.floor(Math.random()*ks.length)];if(val({...pk,up:k})>share)break;pk.up=k}
-    team.push({...pk,name:names[i],...rivalOrders(pk,r,cw>.25?plan:null)})}
+    team.push({...pk,name:names[i],...rivalOrders(pk,r,cp?sz:null,sup)})}
+  LASTINTEL='';if(cw>.25){const top=Object.entries(S.prof.mix).sort((a,b)=>b[1]-a[1])[0],cs=team.filter(b=>b.ck);
+    if(top&&cs.length){const ck={};for(const b of cs)ck[b.ck]=(ck[b.ck]||0)+1;const[k]=Object.entries(ck).sort((a,b)=>b[1]-a[1])[0],[w,o]=k.split('/');
+      LASTINTEL=`They studied your ${styleTxt(top[0])}. ${cs.length===team.length?'All of them':cs.length+' of '+team.length} came with ${g(WP,w).n} bots that ${RTXT[o]}`+(sup?'. Your support bots will be targeted first':'')}}
   return team}
-function rivalOrders(b,r,plan){const w=g(WP,b.w),M=(m,a)=>({move:m.map(([i,d])=>({i,d})),aim:a.map(([i,d])=>({i,d}))});
+function rivalOrders(b,r,size,sup){const w=g(WP,b.w),M=(m,a)=>({move:m.map(([i,d])=>({i,d})),aim:a.map(([i,d])=>({i,d}))});
   if(w.sup)return{};
-  if(!plan){if(r<2)return{move:DEF_MOVE(),aim:DEF_AIM()};const q=PRESETS[Math.floor(Math.random()*PRESETS.length)];return{move:q.m.map(x=>({...x})),aim:q.a.map(x=>({...x}))}}
-  const aim=[...(plan.sup?[['always','support']]:[]),['foe30','weakest'],['always',plan.k==='rush'?'weakest':'focus']];if(plan.sup)aim.splice(1,0);
-  if(plan.k==='rush')return M(!w.rg?[['foewall','pin'],['always','charge']]:[['always','surround']],plan.sup?[['always','support']]:[['foe30','weakest'],['always','weakest']]);
-  if(plan.k==='kite')return M(w.rg?[['close','retreat'],['walled','retreat'],['always','kite']]:[['hp25','retreat'],['always','charge']],plan.sup?[['always','support']]:[['foe30','weakest'],['always','focus']]);
-  return M([['always','auto']],[['always','support']])}
-
+  if(!size){if(r<2)return{move:DEF_MOVE(),aim:DEF_AIM()};const q=PRESETS[Math.floor(Math.random()*PRESETS.length)];return{move:q.m.map(x=>({...x})),aim:q.a.map(x=>({...x}))}}
+  const o=bestOrd(size,b.w);if(!o)return M([['always','auto']],[['always','nearest']]);
+  const[m,a]=RORD[o[0]];return{...M(m,sup?[['always','support'],...a]:a),ck:b.w+'/'+o[0]}}
 // ---------- battle ----------
 // seeded random numbers: the same seed and setup replay a fight exactly
 let rs=1;const rnd=()=>{rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1182,7 +1197,7 @@ function finish(){done=true;
     $('resP').innerHTML=`${esc(fr.names[0])} ${Math.round(a*100)}% · ${esc(fr.names[1])} ${Math.round(b*100)}% HP left<br><small>Fight check <b style="font-size:1.2em;letter-spacing:.08em">${ck}</b>. It should match on your friend's screen.</small>`;
     setTimeout(()=>$('res').classList.remove('hide'),500);return}
   if(MODE==='replay'){$('resWallet').innerHTML='';$('resT').textContent='Replay over';$('resP').textContent=Math.abs(a-b)<=.005?'It ended in a draw.':win?'Your team won.':'Your team lost.';setTimeout(()=>$('res').classList.remove('hide'),500);return}
-  learn(LAST.team);
+  learn(LAST.team);rivalResult(LAST.en,b>a+.005);
   // damage carries over to the real bots
   for(const u of U)if(u.side===0&&!u.decoy&&u._i!=null&&S.team[u._i]){const bt=S.team[u._i];if(u.hp<=0){bt.broken=true;bt.dmg=1;bt.wasOn=bt.on||bt.wasOn;bt.on=false}else bt.dmg=Math.min(.99,1-u.hp/u.max)}
   const c0=S.cash,cards=[],rd=S.run?S.run.round:0,nx=()=>{$('rnBtn').classList.remove('hide')};

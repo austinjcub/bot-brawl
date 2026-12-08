@@ -7,8 +7,8 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1];
 const cut=js.trimEnd().lastIndexOf('}'); // the game script is one { ... } block
 const hook=`
-globalThis.BB={TOURN,ARENA,CH,AR,WP,CLS,UNLOCK,PRESETS,g,val,wt,keyBot,kids,rootOf,enemyTeam,makeObs,teamProfile,learn,counterPlan,
-  get S(){return S},set S(v){S=v},
+globalThis.BB={TOURN,ARENA,CH,AR,WP,CLS,UNLOCK,PRESETS,g,val,wt,keyBot,kids,rootOf,enemyTeam,makeObs,learn,rivalResult,CT,counterW,
+  get S(){return S},set S(v){S=v},get LASTINTEL(){return LASTINTEL},
   // run one fight. A/Bt: arrays of bot objects {name,c,a,w,up,move,aim}. Returns {winner:0|1|0.5, seconds, hpA, hpB}
   duel(A,Bt,{seed=1,size='M',tournament=0}={}){rs=seed;AW=ARENA[size].w;AH=ARENA[size].h;OBS=tournament?makeObs(tournament):[];
     U=[...A.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),0,i,A.length)),...Bt.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),1,i,Bt.length))];
