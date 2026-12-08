@@ -134,6 +134,7 @@ A roguelite run could use salvage-only parts, random events between fights, and 
 ## Small features
 - Hangar Duplicate button (`dupBot`): copies parts, upgrade and orders onto the bench. Career charges the bot's value and needs a free slot (8 max); online is free.
 - FPS counter in the battle bar (`#fps`, updated in `loop()` every 0.5 s).
+- Fight playback is time-based at `PLAY = 0.75` of real time (Austin, Dec 2026: fights 25% slower). Only `loop()` changes; the sim still uses fixed 16 ms steps, so balance and determinism are untouched.
 
 ## Testing tips
 - **Replays from Austin:** the results screen has "Copy replay code" (`BBR1…`, `replayCode()`): teams incl. carried damage, seed, arena, layout. Run `node tools/replay.js <code>` (or `--file`, `--every 1`, `--unit Name`) to re-run it and print a timeline, damage and the fight check. Codes only replay exactly on the same game version (`v` in the code = MPV).
