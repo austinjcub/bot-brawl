@@ -106,6 +106,7 @@ Because fights are deterministic, players never need to stream a battle. They sw
    - Online Parts tab = the lobby's parts list: host bans chassis/armor/weapons (`rules.ban`) and caps upgrade marks (`rules.mk`); banned parts are locked in the Workshop (`mpBan`, `mpBanUp`) and blocked at Ready (`banProblems`).
    - Team colours: players pick from `TEAMC` (10); `players/{id}/col`. Fights use `SCOL` (per-side colours). Lobby shows each player's bots from their ready code or live preview (`pv`).
    - Online hangar: unlimited bots, lineup max = lobby bots per team, header shows lobby value limit + meter (`renderMpLimit`).
+   - Persistent online hangar: `users/{id}/hangar` = {at, data: JSON string of {team, inv}}. `save()` calls `onSave` → `pushHangar()` (debounced 0.8 s, sets `S.hAt`, `S.hOwner`). `pullHangar()` runs at sign-in and on entering Online; the newer copy wins. Sign-out clears the online hangar on that device. Saves that aren't edits (mode swaps) run with `hQuiet` so they don't bump `hAt`.
    - Test page: `/beta/` on main is a copy of this branch with career key `botbrawl1beta`. Update it with `git show multiplayer-lobby:index.html | sed "s/'botbrawl1'/'botbrawl1beta'/g" > beta/index.html` on main.
 3. **True offline LAN hosting** needs a native or desktop wrapper (browsers can't listen on ports). Defer it.
 
@@ -129,6 +130,10 @@ A roguelite run could use salvage-only parts, random events between fights, and 
 - He rejected art drawn in code as looking "made in Microsoft Paint."
 - The plan is a sprite pipeline: image slots per chassis, armor and weapon. The art itself would be made by him, an artist, an asset pack or an AI image tool.
 - Still undecided: camera (angled 3/4 or straight top-down) and whether the style covers the whole game or just the bots.
+
+## Small features
+- Hangar Duplicate button (`dupBot`): copies parts, upgrade and orders onto the bench. Career charges the bot's value and needs a free slot (8 max); online is free.
+- FPS counter in the battle bar (`#fps`, updated in `loop()` every 0.5 s).
 
 ## Testing tips
 - **Replays from Austin:** the results screen has "Copy replay code" (`BBR1…`, `replayCode()`): teams incl. carried damage, seed, arena, layout. Run `node tools/replay.js <code>` (or `--file`, `--every 1`, `--unit Name`) to re-run it and print a timeline, damage and the fight check. Codes only replay exactly on the same game version (`v` in the code = MPV).
