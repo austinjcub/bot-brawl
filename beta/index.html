@@ -131,7 +131,8 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 .bot .ped span{font-size:11px;font-weight:700;color:var(--mute)}.bot.in .ped span{color:var(--blue)}
 .bot h3{font-size:16px;display:flex;justify-content:space-between;gap:8px}.bot h3 small{font:400 12px Inter,sans-serif;color:var(--mute)}
 .bot .parts{font-size:12px;color:var(--mute)}
-.bot .bb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bot .bb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.bbar .fps{font:12px/1 Inter,sans-serif;color:var(--mute,#9aa0a6);margin-left:10px;font-variant-numeric:tabular-nums}
 .tg.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .add{border:2px dashed var(--line);border-radius:14px;min-height:150px;background:transparent;color:var(--mute)}
 </style>
@@ -367,7 +368,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 </section>
 
 <section id="battle" class="scr hide">
-  <div class="bbar"><div class="vs"><span class="b">Your team</span> vs <span class="r" id="enName">Rivals</span></div>
+  <div class="bbar"><div class="vs"><span class="b">Your team</span> vs <span class="r" id="enName">Rivals</span><span class="fps" id="fps"></span></div>
     <div class="row" style="margin:0"><button id="spdBtn">Speed 1×</button><button id="skipBtn">Skip</button><button id="rsBtn" title="Restart this fight from the beginning">Restart</button></div></div>
   <div class="fig"><canvas id="cv"></canvas>
     <div class="vso hide" id="vso">
@@ -673,7 +674,7 @@ const curT=()=>TOURN[(S.run?S.run.t:S.sel)-1],isOpen=id=>(UNLOCK[id]||1)<=S.best
 let KEY='botbrawl1beta'; // 'botbrawl1_online' while in the online garage
 const emptyInv=()=>({c:{},a:{},w:{}});
 const fresh=()=>({cash:750,best:1,sel:1,wins:0,team:[],inv:emptyInv()});
-function loadSave(k){let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function loadSave(k){let S=null;try{S=JSON.parse(localStorage.getItem(k))}catch(e){}
 if(!S||!Array.isArray(S.team))S=fresh();
 S.team.forEach(fixBot);
 if(!S.inv)S.inv=emptyInv();
@@ -682,7 +683,8 @@ S.sel=Math.min(Math.max(1,S.sel||S.best),S.best);
 S.team.forEach((b,i)=>{if(typeof b.on!=='boolean')b.on=i<3});
   return S}
 let S=loadSave(KEY);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let onSave=null; // the online module hooks this to copy the online hangar to the signed-in account
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(onSave)onSave()};
 // repairs: damage carries over between fights until you pay to fix it
 const repairCost=b=>b.broken?Math.ceil(val(b)*.35/5)*5:b.dmg>.005?Math.max(5,Math.ceil(val(b)*b.dmg*.3/5)*5):0;
 const cond=b=>b.broken?0:Math.round((1-(b.dmg||0))*100);
@@ -739,7 +741,7 @@ function renderGarage(){
   const em=emergency();
   $('bench').innerHTML=S.team.map((b,i)=>`<article class="bot${b.on?' in':''}${b.broken?' broken':''}"><div class="ped">${icon(b)}<span${b.broken?' style="color:var(--red)"':''}>${b.broken?'DESTROYED':b.on?'IN LINEUP':'BENCH'}</span></div>
     <div style="display:flex;flex-direction:column;gap:5px;min-width:0"><h3>${esc(b.name)}<small>$${val(b)}</small></h3><div class="parts">${g(CH,b.c).n} · ${g(AR,b.a).n} · ${wName(b)}</div><div class="sb"><span>Condition</span><div class="bar"><i style="width:${Math.max(3,cond(b))}%;background:${cc(b)}"></i></div></div>${statBars(b)}<div>${orderTags(b)}</div></div>
-    <div class="bb">${b.broken?`<button class="tg" disabled>Repair to field</button>`:`<button class="tg${b.on?' on':''}" data-on="${i}" aria-pressed="${b.on}"${!b.on&&sq.length>=mx?' disabled':''}>${b.on?'✓ In lineup':'Add to lineup'}</button>`}<button data-ed="${i}">Workshop</button>${repairCost(b)?(em&&b.broken?`<button class="rep" data-rep="${i}" data-free="1" style="grid-column:1/-1">Free emergency repair</button>`:`<button class="rep" data-rep="${i}" style="grid-column:1/-1"${S.cash<repairCost(b)?' disabled':''}>Repair · $${repairCost(b)}</button>`):''}</div></article>`).join('')
+    <div class="bb">${b.broken?`<button class="tg" disabled>Repair to field</button>`:`<button class="tg${b.on?' on':''}" data-on="${i}" aria-pressed="${b.on}"${!b.on&&sq.length>=mx?' disabled':''}>${b.on?'✓ In lineup':'Add to lineup'}</button>`}<button data-ed="${i}">Workshop</button><button data-dup="${i}" title="${inMP?'Make a copy of this bot':`Buy the same parts again and make a copy · $${val(b)}`}"${!inMP&&(S.team.length>=8||S.cash<val(b))?' disabled':''}>Duplicate${inMP?'':` · $${val(b)}`}</button>${repairCost(b)?(em&&b.broken?`<button class="rep" data-rep="${i}" data-free="1" style="grid-column:1/-1">Free emergency repair</button>`:`<button class="rep" data-rep="${i}" style="grid-column:1/-1"${S.cash<repairCost(b)?' disabled':''}>Repair · $${repairCost(b)}</button>`):''}</div></article>`).join('')
     +(inMP||S.team.length<8?`<button class="add" id="addBtn">+ Build a new bot${S.team.length?'':' (start here)'}</button>`:'');
   $('scoutH').innerHTML=scoutHTML();renderCareer();renderParts();
   const nf=$('navFight');nf.textContent=fightLabel();nf.disabled=!canFight();if(inMP){sendPreview();renderMpLimit()}
@@ -758,7 +760,11 @@ function renderCareer(){const T=curT(),groups=[['S','Small arena · 3 bots'],['M
 $('ladder').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t||t.disabled)return;if(S.run&&+t.dataset.t!==S.run.t){gMsgT=`Finish or forfeit your ${curT().n} run first.`;renderGarage();return}S.sel=+t.dataset.t;save();renderGarage()});
 $('freeBtn').addEventListener('click',()=>{S.sel=1;save();renderGarage()});
 $('lineup').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='repAll'){for(const b of S.team){const c=repairCost(b);if(c&&S.cash>=c){S.cash-=c;repBot(b)}}save();renderGarage();return}if(t.dataset.out){S.team[+t.dataset.out].on=false;save();renderGarage()}else document.getElementById('bench').scrollIntoView({behavior:'smooth'})});
-$('bench').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.rep){repair(+t.dataset.rep,!!t.dataset.free);return}if(t.dataset.on){const b=S.team[+t.dataset.on];if(b.broken)return;if(b.on||squad().length<maxBots()){b.on=!b.on;save();renderGarage()}return}if(t.id==='addBtn')openEd(-1);else if(t.dataset.ed)openEd(+t.dataset.ed)});
+$('bench').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.rep){repair(+t.dataset.rep,!!t.dataset.free);return}if(t.dataset.on){const b=S.team[+t.dataset.on];if(b.broken)return;if(b.on||squad().length<maxBots()){b.on=!b.on;save();renderGarage()}return}if(t.dataset.dup){dupBot(+t.dataset.dup);return}if(t.id==='addBtn')openEd(-1);else if(t.dataset.ed)openEd(+t.dataset.ed)});
+// copy a bot with the same parts, upgrade and orders. Career: pays for the parts again and needs a free slot. Online: free
+function dupBot(i){const b=S.team[i];if(!b)return;const c=val(b);if(!inMP){if(S.team.length>=8){gMsgT='All 8 slots are full. Sell a bot first.';renderGarage();return}if(S.cash<c){gMsgT=`A copy costs $${c}. You have $${S.cash}.`;renderGarage();return}S.cash-=c}
+  const base=b.name.replace(/ \d+$/,''),names=new Set(S.team.map(x=>x.name));let n=2;while(names.has(`${base} ${n}`))n++;
+  const cp=fixBot({...JSON.parse(JSON.stringify(b)),name:`${base} ${n}`,on:false,dmg:0,broken:false});delete cp.wasOn;S.team.push(cp);gMsgT=`Made ${cp.name}${inMP?'':` for $${c}`}. It's on the bench.`;save();renderGarage()}
 let resetArm=false,forfeitArm=false;
 $('runBar').addEventListener('click',e=>{if(!e.target.closest('#forfeit'))return;if(!forfeitArm){forfeitArm=true;renderGarage();setTimeout(()=>{forfeitArm=false;renderGarage()},3000);return}forfeitArm=false;S.run=null;save();renderGarage()});
 $('resetBtn').addEventListener('click',()=>{if(!resetArm){resetArm=true;$('resetBtn').textContent='Tap again to wipe everything';setTimeout(()=>{resetArm=false;$('resetBtn').textContent='Start new career'},3000);return}
@@ -1353,7 +1359,8 @@ function draw(){
 }
 // only one battle loop may run: starting a new fight gives it a new id and any older loop stops
 let loopId=0;
-function loop(id){if(!running||id!==loopId)return;if(!paused)stepAcc+=spd;while(stepAcc>=1){step();stepAcc--}draw();requestAnimationFrame(()=>loop(id))}
+let fpsN=0,fpsT=0;
+function loop(id){if(!running||id!==loopId)return;{const now=performance.now();fpsN++;if(!fpsT)fpsT=now;else if(now-fpsT>=500){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now}}if(!paused)stepAcc+=spd;while(stepAcc>=1){step();stepAcc--}draw();requestAnimationFrame(()=>loop(id))}
 
 // ---- team codes: a lineup packed into a short string. Online lobbies send these; every device rebuilds the teams from them ----
 const FR_V='BB1';
@@ -1441,20 +1448,38 @@ async function signIn(name,pin){name=String(name||'').trim().slice(0,16);const i
   if(id.length<3)throw'Pick a name with at least 3 letters or numbers.';if(!/^\d{4}$/.test(pin))throw'Your PIN must be 4 digits.';
   const h=await pinHash(id,pin);let u=await NET.get('users/'+id);
   if(!u){u={name,pin:h,created:NET.now(),stats:{fights:0}};await NET.set('users/'+id,u)}else if(u.pin!==h)throw`Wrong PIN for ${u.name}. New here? Pick a different name.`;
-  ME={id,name:u.name};localStorage.setItem('bb_me'+TABK,JSON.stringify({id,h}))}
+  ME={id,name:u.name};localStorage.setItem('bb_me'+TABK,JSON.stringify({id,h}));await pullHangar()}
 async function autoSignIn(){if(ME)return;let s=null;try{s=JSON.parse(localStorage.getItem('bb_me'+TABK))}catch(e){}if(!s)return;
-  const u=await NET.get('users/'+s.id);if(u&&u.pin===s.h)ME={id:s.id,name:u.name};else localStorage.removeItem('bb_me'+TABK)}
-function signOut(){leaveRoom();ME=null;localStorage.removeItem('bb_me'+TABK);renderLobby()}
+  const u=await NET.get('users/'+s.id);if(u&&u.pin===s.h){ME={id:s.id,name:u.name};await pullHangar()}else localStorage.removeItem('bb_me'+TABK)}
+function signOut(){leaveRoom();clearTimeout(hTimer);ME=null;localStorage.removeItem('bb_me'+TABK);
+  // the online hangar belongs to the account: clear it on this device so the next person starts with their own
+  const o=fresh();if(inMP){S.team=o.team;S.inv=o.inv;S.hAt=0;S.hOwner=null;draft=null;save();renderGarage()}else try{localStorage.removeItem(MPKEY)}catch(e){}
+  renderLobby()}
+
+// ---- persistent online hangar: users/{id}/hangar = {at, data: JSON of {team, inv}}. Stored as a string so Firebase keeps it exactly ----
+let hTimer=0,hQuiet=false;
+function pushHangar(){if(!inMP||!ME||!NET||hQuiet)return;S.hAt=Date.now();S.hOwner=ME.id;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  clearTimeout(hTimer);const id=ME.id,v={at:S.hAt,data:JSON.stringify({team:S.team,inv:S.inv})};hTimer=setTimeout(()=>{if(ME&&ME.id===id)NET.set(`users/${id}/hangar`,v).catch(()=>{})},800)}
+onSave=pushHangar;
+async function pullHangar(){if(!ME||!NET)return;const id=ME.id;let h=null;try{h=await NET.get(`users/${id}/hangar`)}catch(e){return}
+  if(!ME||ME.id!==id)return;
+  const loc=inMP?S:loadSave(MPKEY);
+  if(loc.hOwner&&loc.hOwner!==id){Object.assign(loc,{team:[],inv:emptyInv(),hAt:0});if(inMP){draft=null;hQuiet=true;save();hQuiet=false;renderGarage()}} // someone else's bots on this device
+  loc.hOwner=id;
+  if(h&&h.data&&(h.at||0)>(loc.hAt||0)){let d=null;try{d=JSON.parse(h.data)}catch(e){}if(!d||!Array.isArray(d.team))return;
+    d.team.forEach(fixBot);if(inMP){hQuiet=true;S.team=d.team;S.inv=d.inv||emptyInv();S.hAt=h.at;draft=null;save();hQuiet=false;renderGarage()}
+    else{loc.team=d.team;loc.inv=d.inv||emptyInv();loc.hAt=h.at;loc.hOwner=id;try{localStorage.setItem(MPKEY,JSON.stringify(loc))}catch(e){}}}
+  else if(inMP&&S.team.length&&(S.hAt||0)>((h&&h.at)||-1))pushHangar()} // nothing saved yet (first sign-in) or this device is newer: upload
 
 // ---- the online garage: a second save with every part open and money no object. Lobbies cap total team value ----
 const MPKEY='botbrawl1_online'+TABK;
-function swapSave(online){if(online===inMP)return;save();inMP=online;KEY=online?MPKEY:'botbrawl1beta';S=loadSave(KEY);
+function swapSave(online){if(online===inMP)return;hQuiet=true;save();hQuiet=false;inMP=online;KEY=online?MPKEY:'botbrawl1beta';S=loadSave(KEY);
   if(online)Object.assign(S,{cash:999999,best:TOURN.length,sel:TOURN.length,run:null});
   draft=null;document.body.classList.toggle('mpmode',online);
   try{localStorage.setItem('bb_mode'+TABK,online?'online':'career')}catch(e){}
   $('modePill').textContent=online?'Online':'Career';$('modeBtn').textContent=online?'🏆 Back to career':'🌐 Play online';
   $('luTitle').textContent=online?'Online team':'Battle lineup';$('rosterTitle').textContent=online?'Your online bots':'Your bots';
-  save();renderGarage()}
+  hQuiet=true;save();hQuiet=false;renderGarage();if(online&&ME)pullHangar()}
 
 // ---- rooms ----
 const rulesOf=()=>(ROOM&&ROOM.rules)||{mode:'ffa',limit:1500,bots:3};
