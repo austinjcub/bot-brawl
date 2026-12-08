@@ -917,7 +917,7 @@ function drawBotBody(u,dark){
     ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(2,u.r*.7,u.r,u.r*.35,0,0,7);ctx.fill();
     ctx.save();ctx.rotate(u.body);
     drawArmor(u,dark);
-    ctx.fillStyle=u.hit?'#fff':u.side?'#e53935':'#2f7bff';poly(u.c,u.r);ctx.fill();
+    ctx.fillStyle=u.hit?'#fff':SIDEC[u.side];poly(u.c,u.r);ctx.fill();
     drawWear(u);
     ctx.restore();
     ctx.rotate(u.ang);
@@ -948,18 +948,26 @@ function peekPt(u,t){const rg=u.w.rg||60;let best=null,bs=1e9;
     if(p.x<u.r+10||p.x>AW-u.r-10||p.y<u.r+10||p.y>AH-u.r-10||OBS.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<o.r+u.r+4)||blocked(p,t,u.r*.5))continue;
     const sc=Math.hypot(p.x-u.x,p.y-u.y)+(blocked(u,p,u.r)?60:0);if(sc<bs){bs=sc;best=p}}return best}
 let U=[],B=[],FX=[],T=0,spd=1,running=false,done=false;
+// multi-team (free-for-all) support: NSIDES>2 spawns teams around the arena; OUT[s] = time side s was knocked out
+const SIDEC=['#2f7bff','#e53935','#2fbf5a','#f5a400','#9c4dff','#12b5c4'],SIDEN=['Blue','Red','Green','Yellow','Purple','Cyan'];let NSIDES=2,OUT=[];
+function ffaSpawn(side,i,n){const th=Math.PI+side*2*Math.PI/NSIDES,cx=AW/2,cy=AH/2,rx=AH/2-40*AH/300,ry=rx,bx=cx+Math.cos(th)*rx,by=cy+Math.sin(th)*ry,
+  tx=-Math.sin(th),ty=Math.cos(th),o=(i-(n-1)/2)*34;return{x:Math.max(20,Math.min(AW-20,bx+tx*o)),y:Math.max(20,Math.min(AH-20,by+ty*o)),ang:th+Math.PI}}
+const sideHp=s=>{const t=U.filter(u=>u.side===s&&!u.decoy);return t.length?t.reduce((a,u)=>a+Math.max(0,u.hp)/u.max,0)/t.length:0};
+// free-for-all placings, best first: survivors by HP left, then the last team knocked out, and so on
+function ffaRank(){const sc=s=>OUT[s]==null?1e12+sideHp(s):OUT[s];return[...Array(NSIDES).keys()].sort((a,b)=>sc(b)-sc(a)||a-b)}
+function ffaObs(t){const o=makeObs(t),sp=[];for(let s=0;s<NSIDES;s++)for(let i=0;i<5;i++)sp.push(ffaSpawn(s,i,5));return o.filter(p=>sp.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>p.r+40))}
 function sizeCv(){const w=cv.clientWidth,h=cv.clientHeight,d=window.devicePixelRatio||1;if(!w)return;cv.width=w*d;cv.height=h*d;ctx.setTransform(w*d/AW,0,0,h*d/AH,0,0);draw()}
 const ro=new ResizeObserver(sizeCv);ro.observe(cv);
 function mk(b,side,i,n){const uo=mk0(b,side,i,n);const C=uo.w.cls;if(C&&C.hpMul){uo.max=Math.round(uo.max*C.hpMul);uo.hp=uo.max}if(b.dmg)uo.hp=Math.max(1,Math.round(uo.max*(1-b.dmg)));uo._i=b._i;if(C&&C.m){uo.refl=C.refl||0;uo.reflMul=C.reflMul||1;uo.thorns=C.thorns||0}return uo}
 function mk0(b,side,i,n){const c=g(CH,b.c),a=g(AR,b.a),w=pathOf(b).length?clsWeapon(b):g(WP,b.w),load=wt(b);const max=c.hp+a.hp;
-  return{move:b.move||DEF_MOVE(),aim:b.aim||DEF_AIM(),smove:b.smove||DEF_SMOVE(),saim:b.saim||DEF_SAIM(),dps:w.sup?0:w.cls?w.d*w.n2*1000/w.cd:wdps(w),sup:!!w.sup,shT:0,shR:0,act:'nearest',name:b.name,c:b.c,a:b.a,side,w,r:c.r,max,hp:max,red:a.red,sp:c.sp*(1-.35*load/c.cap)*(1-(a.slow||0))*.6*(w.speed||1),x:side?AW-50*AW/400:50*AW/400,y:AH*(i+1)/(n+1),ang:side?Math.PI:0,body:side?Math.PI:0,seed:Math.floor(rnd()*997),lostN:0,lastAtk:0,lastHit:-9999,stunT:0,bleed:null,dashT:0,dashCd:800,cloneCd:1500,cd:200+rnd()*600,st:rnd()<.5?1:-1,hit:0,spin:0}}
+  return{move:b.move||DEF_MOVE(),aim:b.aim||DEF_AIM(),smove:b.smove||DEF_SMOVE(),saim:b.saim||DEF_SAIM(),dps:w.sup?0:w.cls?w.d*w.n2*1000/w.cd:wdps(w),sup:!!w.sup,shT:0,shR:0,act:'nearest',name:b.name,c:b.c,a:b.a,side,w,r:c.r,max,hp:max,red:a.red,sp:c.sp*(1-.35*load/c.cap)*(1-(a.slow||0))*.6*(w.speed||1),...(NSIDES>2?(q=>({x:q.x,y:q.y,ang:q.ang,body:q.ang}))(ffaSpawn(side,i,n)):{x:side?AW-50*AW/400:50*AW/400,y:AH*(i+1)/(n+1),ang:side?Math.PI:0,body:side?Math.PI:0}),seed:Math.floor(rnd()*997),lostN:0,lastAtk:0,lastHit:-9999,stunT:0,bleed:null,dashT:0,dashCd:800,cloneCd:1500,cd:200+rnd()*600,st:rnd()<.5?1:-1,hit:0,spin:0}}
 function startBattle(mode){mode=typeof mode==='string'?mode:'normal';let TT,sq,en,seed;
   if(mode==='normal'){TT=curT();if(!canFight())return;sq=ready().map(b=>({...JSON.parse(JSON.stringify(b)),_i:S.team.indexOf(b)}));seed=Math.floor(Math.random()*2**31);rs=seed;en=S.run&&S.run.next||enemyTeam(TT,3-nR(TT)+(S.run?S.run.round:0))}
   else if(mode==='friend'){if(!FRIEND)return;TT=FRIEND.TT;sq=JSON.parse(JSON.stringify(FRIEND.A));en=JSON.parse(JSON.stringify(FRIEND.B));seed=FRIEND.seed}
   else{if(!LAST)return;TT=LAST.fr?LAST.fr.TT:TOURN[LAST.t-1];if(mode==='rematch'&&S.cash<TT.fee)return;sq=JSON.parse(JSON.stringify(LAST.team));en=JSON.parse(JSON.stringify(LAST.en));seed=mode==='replay'?LAST.seed:Math.floor(Math.random()*2**31)}
   if(mode==='normal'){if(!S.run){S.cash-=TT.fee;S.run={t:TT.t,round:0}}if(S.run.next!==en)S.run.intel=LASTINTEL;S.run.next=en;save()}
   if(mode!=='replay')LAST={round:S.run&&mode!=='friend'?S.run.round:0,t:TT.t,team:JSON.parse(JSON.stringify(sq)),en:JSON.parse(JSON.stringify(en)),seed,fr:mode==='friend'?FRIEND:null};
-  MODE=mode;BT=TT;rs=seed;AW=ARENA[TT.size].w;AH=ARENA[TT.size].h;OBS=makeObs(TT.t);
+  NSIDES=2;OUT=[];MODE=mode;BT=TT;rs=seed;AW=ARENA[TT.size].w;AH=ARENA[TT.size].h;OBS=makeObs(TT.t);
   $('enName').textContent=`${TT.n} · ${rName(TT,LAST?LAST.round:0)}${mode==='replay'?' · replay':''}`;$('rsBtn').classList.toggle('hide',mode!=='replay');
   {const fr=LAST&&LAST.fr;document.querySelector('.bbar .vs .b').textContent=fr?fr.names[0]:'Your team';if(fr)$('enName').textContent=fr.names[1]+(mode==='replay'?' · replay':'')}
   U=[...sq.map((b,i)=>mk(b,0,i,sq.length)),...en.map((b,i)=>mk(b,1,i,en.length))];B=[];FX=[];T=0;LASTD=0;done=false;stepAcc=0;
@@ -1049,7 +1057,7 @@ function decide(u){
   if(!foes.length)return null;
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),pick=(arr,f)=>arr.reduce((a,e)=>f(e)<f(a)?e:a);
   const raw=pick(foes,e=>dist(e,u)),near=u.tgt&&u.tgt.hp>0&&dist(u.tgt,u)<dist(raw,u)*1.25?u.tgt:raw,Z=zone(),wd=e=>Math.min(e.x-Z.x0,Z.x1-e.x,e.y-Z.y0,Z.y1-e.y)-e.r;
-  const ok=c=>(c==='walled'&&wd(u)<22)||(c==='foewall'&&foes.some(e=>wd(e)<22))||c==='always'||(c==='hp50'&&u.hp/u.max<.5)||(c==='hp25'&&u.hp/u.max<.25)||(c==='ally40'&&mates.some(m=>m!==u&&m.hp/m.max<.4))||(c==='foe30'&&foes.some(e=>e.hp/e.max<.3))||(c==='outnum'&&foes.length>mates.length)||(c==='close'&&dist(near,u)<90);
+  const ok=c=>(c==='walled'&&wd(u)<22)||(c==='foewall'&&foes.some(e=>wd(e)<22))||c==='always'||(c==='hp50'&&u.hp/u.max<.5)||(c==='hp25'&&u.hp/u.max<.25)||(c==='ally40'&&mates.some(m=>m!==u&&m.hp/m.max<.4))||(c==='foe30'&&foes.some(e=>e.hp/e.max<.3))||(c==='outnum'&&(NSIDES>2?Math.max(0,...[...new Set(foes.map(e=>e.side))].map(s=>foes.filter(e=>e.side===s).length)):foes.length)>mates.length)||(c==='close'&&dist(near,u)<90);
   const first=(L,def)=>{const r=L.find(x=>ok(x.i));return r?r.d:def};
   let act=u.w.sup?first(u.smove,'follow'):first(u.move,'auto'),aim=u.w.sup?first(u.saim,'hurt'):first(u.aim,'nearest');
   if(u.lockT>0)u.lockT--;if(act!==u.mAct){if(u.lockT>0)act=u.mAct;else u.lockT=30}u.mAct=act;
@@ -1167,7 +1175,8 @@ function step(){
   for(const f of FX){f.l--;if(f.dbr){f.x+=f.vx;f.y+=f.vy;f.vx*=.93;f.vy*=.93;f.rot+=.2}else if(!f.b){f.r+=(f.m-f.r)*(f.smk?.05:.2);if(f.smk)f.y-=.35}}FX=FX.filter(f=>f.l>0);
   {const z=zone();if(z.x0>0)for(const u of U)if(u.hp>0&&!inZone(u,z)){u.hp-=.15;if(u.hp<=0){u.hp=0;FX.push({x:u.x,y:u.y,r:4,m:u.r*2.4,l:30,c:'#ff8a3d'})}}}
   const alive=s=>U.filter(u=>u.side===s&&u.hp>0&&!u.decoy).length;
-  if(!alive(0)||!alive(1)||T>=90000)finish();
+  if(NSIDES>2){let left=0;for(let s=0;s<NSIDES;s++){if(alive(s))left++;else if(OUT[s]==null)OUT[s]=T}if(left<=1||T>=90000)finish()}
+  else if(!alive(0)||!alive(1)||T>=90000)finish();
 }
 function salvage(en,chance){if(Math.random()>chance||!en.length)return null;const e=en[Math.floor(Math.random()*en.length)],r=Math.random();
   if(r<.6&&e.w!=='none'){const k=wKey(e);S.inv.w[k]=have('w',k)+1;return itemName(k)}
@@ -1256,9 +1265,9 @@ function draw(){
     if(SHORT[u.act]&&!u.cloaked&&!u.decoy){ctx.font=`400 ${8*fk}px Inter,sans-serif`;ctx.globalAlpha=.7;ctx.fillText(SHORT[u.act],u.x,u.y+u.r+3+18*fk);ctx.globalAlpha=1}}
   ctx.globalAlpha=1;
   for(const b of B){if(b.k==='laser'){ctx.strokeStyle='#ff3df2';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*1.5,b.y-b.vy*1.5);ctx.stroke()}
-    else if(b.k==='drone'){const a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);ctx.fillStyle=b.side?'#e53935':'#2f7bff';ctx.strokeStyle='#222';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-4,-4.5);ctx.lineTo(-4,4.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
-    else if(b.k==='trap'){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.l*.02);ctx.fillStyle=b.side?'#e53935':'#2f7bff';ctx.strokeStyle='#222';ctx.lineWidth=.8;ctx.beginPath();for(let i=0;i<3;i++){const a=i*2.094;ctx.lineTo(Math.cos(a)*6,Math.sin(a)*6);ctx.lineTo(Math.cos(a+1.047)*2.5,Math.sin(a+1.047)*2.5)}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
-    else if(b.k==='shell'){ctx.fillStyle=b.side?'#e53935':'#2f7bff';ctx.strokeStyle='#222';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(b.x,b.y,b.sz,0,7);ctx.fill();ctx.stroke()}
+    else if(b.k==='drone'){const a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);ctx.fillStyle=SIDEC[b.side];ctx.strokeStyle='#222';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-4,-4.5);ctx.lineTo(-4,4.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+    else if(b.k==='trap'){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.l*.02);ctx.fillStyle=SIDEC[b.side];ctx.strokeStyle='#222';ctx.lineWidth=.8;ctx.beginPath();for(let i=0;i<3;i++){const a=i*2.094;ctx.lineTo(Math.cos(a)*6,Math.sin(a)*6);ctx.lineTo(Math.cos(a+1.047)*2.5,Math.sin(a+1.047)*2.5)}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+    else if(b.k==='shell'){ctx.fillStyle=SIDEC[b.side];ctx.strokeStyle='#222';ctx.lineWidth=.6;ctx.beginPath();ctx.arc(b.x,b.y,b.sz,0,7);ctx.fill();ctx.stroke()}
     else if(b.k==='rifle'){ctx.strokeStyle=dark?'#fff':'#111';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*1.2,b.y-b.vy*1.2);ctx.stroke()}
     else if(b.k==='plasma'){ctx.fillStyle='rgba(124,77,255,.35)';ctx.beginPath();ctx.arc(b.x,b.y,8,0,7);ctx.fill();ctx.fillStyle='#b388ff';ctx.beginPath();ctx.arc(b.x,b.y,4.5,0,7);ctx.fill()}
     else if(b.k==='fire'){ctx.fillStyle=`hsl(${(b.hue||0)+10},95%,58%)`;ctx.beginPath();ctx.arc(b.x,b.y,2.6,0,7);ctx.fill()}

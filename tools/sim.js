@@ -10,11 +10,17 @@ const hook=`
 globalThis.BB={TOURN,ARENA,CH,AR,WP,CLS,UNLOCK,PRESETS,g,val,wt,keyBot,kids,rootOf,enemyTeam,makeObs,teamProfile,learn,counterPlan,
   get S(){return S},set S(v){S=v},
   // run one fight. A/Bt: arrays of bot objects {name,c,a,w,up,move,aim}. Returns {winner:0|1|0.5, seconds, hpA, hpB}
-  duel(A,Bt,{seed=1,size='M',tournament=0}={}){rs=seed;AW=ARENA[size].w;AH=ARENA[size].h;OBS=tournament?makeObs(tournament):[];
+  duel(A,Bt,{seed=1,size='M',tournament=0}={}){NSIDES=2;OUT=[];rs=seed;AW=ARENA[size].w;AH=ARENA[size].h;OBS=tournament?makeObs(tournament):[];
     U=[...A.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),0,i,A.length)),...Bt.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),1,i,Bt.length))];
     B=[];FX=[];T=0;LASTD=0;done=false;BT=TOURN[0];MODE='replay';let n=0;while(!done&&n<20000){step();n++}
     const p=s=>{const t=U.filter(u=>u.side===s&&!u.decoy);return t.reduce((a,u)=>a+Math.max(0,u.hp)/u.max,0)/t.length};
-    const a=p(0),b=p(1);return{winner:a>b+.005?0:b>a+.005?1:.5,seconds:T/1000,hpA:a,hpB:b}}};
+    const a=p(0),b=p(1);return{winner:a>b+.005?0:b>a+.005?1:.5,seconds:T/1000,hpA:a,hpB:b}},
+  // free-for-all: teams = array of bot arrays (3-6). Returns {order: sides best first, seconds, hp:[per side], out:[knockout ms]}
+  ffa(teams,{seed=1,size='L',tournament=0}={}){NSIDES=teams.length;OUT=[];rs=seed;AW=ARENA[size].w;AH=ARENA[size].h;OBS=tournament?ffaObs(tournament):[];
+    U=teams.flatMap((t,s)=>t.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),s,i,t.length)));
+    B=[];FX=[];T=0;LASTD=0;done=false;BT=TOURN[0];MODE='replay';let n=0;while(!done&&n<20000){step();n++}
+    const order=ffaRank(),hp=teams.map((_,s)=>sideHp(s));
+    return{order,seconds:T/1000,hp,out:[...OUT]}}};
 `;
 const el=()=>new Proxy(function(){},{get:(t,p)=>p==='classList'?{toggle(){},add(){},remove(){},contains(){return false}}:p==='getContext'?()=>new Proxy({},{get:()=>()=>{}}):p==='addEventListener'?()=>{}:p==='dataset'?{}:p==='style'?{setProperty(){}}:p==='children'?[]:p==='querySelectorAll'?()=>[]:p==='clientWidth'||p==='clientHeight'?0:'',set:()=>true});
 const ctx={console,Math,JSON,Date,performance:{now:()=>0},
