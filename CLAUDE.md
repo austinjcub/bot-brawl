@@ -10,7 +10,9 @@ Austin prefers short, direct answers and plays mostly on an Android tablet (land
 3. **Later:** a real art pass (see Art direction), plus splitting the single file into modules.
 
 ## Files
-- `index.html` — the whole game: HTML, CSS and JS (~1,240 lines, ~135 KB). No build step and no dependencies apart from Google Fonts (Russo One, Inter). Open it in a browser to play.
+- `index.html` — the whole game: HTML, CSS and JS (~1,250 lines, ~150 KB). No build step and no dependencies apart from Google Fonts (Russo One, Inter). Open it in a browser to play.
+- `tools/counters.js` — rebuilds the rivals' counter table (`CTAB`) in index.html from simulated fights.
+- `tools/rival-test.js` — measures how often rivals beat a player who keeps repeating one strategy (`node tools/sim.js tools/rival-test.js`).
 - `tools/sim.js` — headless balance simulator. It runs real battles in Node using the game's own code: `node tools/sim.js` runs the examples, and `node tools/sim.js mytest.js` runs your own test. Use it before and after any balance change, and report win rates.
 
 ## Code map (index.html)
@@ -64,10 +66,14 @@ The game script is a single `{ ... }` block, so nothing leaks to `window`. In br
   - Rivals spend 80%/90%/100% of the value limit by round.
   - They may use parts unlocked **one tournament ahead**. This is intentional and Austin likes it.
   - They prefer armor.
-- Adaptive counters:
-  - `learn(team)` updates `S.prof` after every real fight.
-  - `counterPlan()` picks a counter: 'rush' = armored mid-range bots that surround, vs kiters and campers; 'kite' = armored ranged kiters, vs melee chargers; 'sup' = focus support bots first.
-  - The `intel` text tells the player, on the scouting panel and the VS screen.
+- Adaptive counters (rewritten Dec 2026):
+  - `learn(team)` records your lineup "style" after every real fight: each bot's base weapon + its fallback move order (`surround`, `charge`, `kite`, `hold`, `auto`). `S.prof.mix` is a rolling mix, `S.prof.rep` measures how much you repeat yourself.
+  - `CTAB` is a counter table built by `node tools/counters.js` with the simulator: per arena size, the win rate of every rival weapon + order set vs every player weapon + order style. **Re-run it after any balance change** (about 5 min).
+  - `scoutCounter()` tests ~8 candidate builds against your last lineup (`S.prof.last`) with `quickFight()`, a real headless fight that saves and restores the battle globals (`SIMQ` stops `step()` from calling `finish()`). Candidates: your own most-used build bought with the rivals' bigger per-bot budget, plus the table's top 2 weapons on each chassis with the best armor and upgrades that fit. Time-boxed to ~400 ms (about 0.6 s on a 4x-slowed CPU).
+  - `enemyTeam()` makes each rival the scouted counter with chance `counterW()` (grows with repetition and tournament level); the rest are normal picks.
+  - `rivalResult()` (called in `finish()`) remembers counters that lost (`S.prof.fail`) so rivals try something else next time.
+  - The `intel` text names your studied style and what the rivals brought.
+- Sim findings (Mk I, Dec 2026): base Fireworks beat almost everything at Medium and Large; nothing in the table beats a Fireworks swarm or Sniper kiters at Large. Melee loses to mid-range swarms. Worth a balance pass.
 
 ## Design decisions (keep these unless Austin says otherwise)
 - **Ranged bots get no automatic defensive behavior.** Austin wants players to set kite or retreat orders themselves.
