@@ -1046,6 +1046,8 @@ let stepAcc=0;$('spdBtn').addEventListener('click',()=>{spd=spd===1?3:spd===3?.5
 $('rsBtn').addEventListener('click',()=>startBattle('replay'));
 $('skipBtn').addEventListener('click',()=>{paused=false;$('vso').classList.add('hide');let k=0;while(!done&&k++<6000)step();draw()});
 const DMGK=.6; // all damage is cut to 60% so fights last longer
+// stuns can't chain forever: a running stun can't be topped up, and after it wears off the bot ignores new stuns for STUN_IMM ms (Austin, Dec 2026)
+const STUN_IMM=1200,stun=(e,ms)=>{if(e.stunImm>0||e.stunT>0)return;e.stunT=ms}; // no refreshing a stun that is still running
 let LASTD=0; // time of the last damage dealt, used to break stalemates
 function dmg(u,d){if(u.hp<=0)return;u.lastHit=T;LASTD=T;u.cloaked=false;u.hp-=d*DMGK*(1-u.red)*(u.shT>0?1-u.shR:1);u.hit=6;if(u.hp<=0){u.hp=0;FX.push({x:u.x,y:u.y,r:4,m:u.r*2.4,l:30,c:'#ff8a3d'})}}
 const KB=5.5; // knockback distance per point of kb
@@ -1109,7 +1111,7 @@ function meleeHit(u,t,W){const C=W.cls||{},reach=u.r+12+(W.rch||0);const foes=U.
     if(C.kb){const dx=e.x-u.x,dy=e.y-u.y,l=Math.hypot(dx,dy)||1;e.x+=dx/l*C.kb*KB;e.y+=dy/l*C.kb*KB}
     if(C.stun){const st=[e];if(C.stunAoe)st.push(...foes.filter(f=>f!==e&&Math.hypot(f.x-e.x,f.y-e.y)<C.stunAoe));
       if(C.chain){const nx=foes.filter(f=>!st.includes(f)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(nx&&Math.hypot(nx.x-e.x,nx.y-e.y)<110){st.push(nx);FX.push({b:1,x:e.x,y:e.y,x2:nx.x,y2:nx.y,l:10,c:'#fff176',z:1})}}
-      for(const f of st)f.stunT=Math.max(f.stunT,C.stun);if(C.stunAoe)FX.push({x:e.x,y:e.y,r:6,m:C.stunAoe,l:18,c:'#fff176'})}
+      for(const f of st)stun(f,C.stun);if(C.stunAoe)FX.push({x:e.x,y:e.y,r:6,m:C.stunAoe,l:18,c:'#fff176'})}
     const th=(e.thorns||0)+(e.shT>0&&e.shThorn||0);if(th)dmg(u,dd*th)}
   u.cloaked=false;u.lastAtk=T}
 function spawnClone(u){const C=u.w.cls,cw=C.clone.atk?{...u.w,d:u.w.d*C.clone.atk,cls:{...C,clone:null,cloak:0,ambush:0}}:{...g(WP,'none')};
@@ -1166,7 +1168,8 @@ function step(){
     if(u.decoy){u.life-=16;if(u.life<=0||u.owner.hp<=0){u.hp=0;continue}}
     if(MC&&MC.cloak)u.cloaked=T-u.lastAtk>1500&&T-u.lastHit>1500;
     if(MC&&MC.clone&&!u.decoy){u.cloneCd-=16;if(u.cloneCd<=0&&U.filter(d=>d.owner===u&&d.hp>0).length<MC.clone.n){spawnClone(u);u.cloneCd=MC.clone.cd}}
-    if(u.stunT>0){u.stunT-=16;continue}
+    if(u.stunImm>0)u.stunImm-=16;
+    if(u.stunT>0){u.stunT-=16;if(u.stunT<=0)u.stunImm=STUN_IMM;continue}
     const dc=decide(u);if(!dc)continue;const t=dc.t;
     if(T-LASTD>5000&&!u.w.sup&&t!==u&&dc.act!=='zone'){dc.goal=null;dc.act='hunt'} // nobody has landed a hit for 5s: everyone goes looking for a fight
     u.act=dc.act;
@@ -1200,7 +1203,7 @@ function step(){
     if(AC&&u.cd<=0){const R=u.w.rg,W=u.w;
       if(W.sup){const mates2=U.filter(m=>m.side===u.side&&m.hp>0&&!m.decoy&&(m!==u||AC.selfA)&&Math.hypot(m.x-u.x,m.y-u.y)<=R);if(mates2.length){u.cd=W.cd;for(const m of mates2)supApply(u,W,m,false);FX.push({x:u.x,y:u.y,r:R*.7,m:R,l:14,c:W.sup==='heal'?'rgba(60,207,110,.18)':'rgba(41,182,246,.18)'})}
         if(AC.repulse)for(const e of U)if(e.side!==u.side&&e.hp>0){const dx=e.x-u.x,dy=e.y-u.y,l=Math.hypot(dx,dy)||1;if(l<R*.7){e.x+=dx/l*6;e.y+=dy/l*6}}}
-      else{const hit=U.filter(e=>e.side!==u.side&&e.hp>0&&Math.hypot(e.x-u.x,e.y-u.y)<=R);if(hit.length){u.cd=W.cd;for(const e of hit){dmg(e,W.d);if(AC.stun)e.stunT=Math.max(e.stunT,AC.stun);FX.push({b:1,x:u.x,y:u.y,x2:e.x,y2:e.y,l:10,c:'#b388ff',z:1})}FX.push({x:u.x,y:u.y,r:R*.8,m:R,l:12,c:'rgba(179,136,255,.15)'})}}}
+      else{const hit=U.filter(e=>e.side!==u.side&&e.hp>0&&Math.hypot(e.x-u.x,e.y-u.y)<=R);if(hit.length){u.cd=W.cd;for(const e of hit){dmg(e,W.d);if(AC.stun)stun(e,AC.stun);FX.push({b:1,x:u.x,y:u.y,x2:e.x,y2:e.y,l:10,c:'#b388ff',z:1})}FX.push({x:u.x,y:u.y,r:R*.8,m:R,l:12,c:'rgba(179,136,255,.15)'})}}}
     // body-blocked melee: if the target is out of reach, strike the nearest enemy in reach in front of the bot (Austin, Dec 2026)
     if(!AC&&u.cd<=0&&!u.w.rg&&!u.w.sup&&!ally&&d>rg){const rch=u.r+12+(u.w.rch||0),bk=U.filter(e=>e.side!==u.side&&e.hp>0&&e!==t&&Math.hypot(e.x-u.x,e.y-u.y)<=rch+e.r&&Math.abs(angDiff(Math.atan2(e.y-u.y,e.x-u.x),u.ang))<=.9);
       if(bk.length){const e=bk.reduce((a,b)=>Math.hypot(b.x-u.x,b.y-u.y)<Math.hypot(a.x-u.x,a.y-u.y)?b:a);u.cd=u.w.cd*(.9+rnd()*.2);meleeHit(u,e,u.w)}}
@@ -1208,7 +1211,7 @@ function step(){
       if(W.sup){const C=W.cls||{},pts=[t,...U.filter(m=>m.side===u.side&&m.hp>0&&!m.decoy&&m!==u&&m!==t&&Math.hypot(m.x-u.x,m.y-u.y)<=W.rg).sort((a,b)=>a.hp/a.max-b.hp/b.max).slice(0,(C.beams||1)-1)];
         for(const q of pts)supApply(u,W,q,true);
         if(C.revive&&!u.revived){const dead=U.find(m=>m.side===u.side&&m.hp<=0&&!m.decoy&&m!==u&&Math.hypot(m.x-u.x,m.y-u.y)<=W.rg);if(dead){dead.hp=Math.round(dead.max*.3);dead.lostN=0;u.revived=1;FX.push({x:dead.x,y:dead.y,r:4,m:dead.r*2.5,l:24,c:'#3ccf6e'})}}}
-      else if(W.id==='tesla'){const C=W.cls||{},foesT=U.filter(e=>e.side!==u.side&&e.hp>0),zap=(e,dd,st)=>{dmg(e,dd);if(st&&C.stun)e.stunT=Math.max(e.stunT,C.stun);if(C.ls)u.hp=Math.min(u.max,u.hp+dd*C.ls*DMGK)};
+      else if(W.id==='tesla'){const C=W.cls||{},foesT=U.filter(e=>e.side!==u.side&&e.hp>0),zap=(e,dd,st)=>{dmg(e,dd);if(st&&C.stun)stun(e,C.stun);if(C.ls)u.hp=Math.min(u.max,u.hp+dd*C.ls*DMGK)};
         const firsts=[t,...foesT.filter(e=>e!==t&&Math.hypot(e.x-u.x,e.y-u.y)<=W.rg).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y)).slice(0,(C.forks||1)-1)];const hitL=[...firsts];
         for(const f of firsts){zap(f,W.d,1);FX.push({b:1,x:u.x,y:u.y,x2:f.x,y2:f.y,l:10,c:'#b388ff',z:1});
           let from=f;for(let c=0;c<(C.chains??2);c++){const nx2=foesT.filter(e=>e.hp>0&&!hitL.includes(e)&&Math.hypot(e.x-from.x,e.y-from.y)<(C.chainR||80));if(!nx2.length)break;
@@ -1392,7 +1395,7 @@ function fightCheck(){return fnv(U.map(u=>u.side+':'+u.hp.toFixed(4)).join('|')+
 // Austin's Firebase project. This config is public by design: it ships in every Firebase web app. Access is set by firebase-rules.json.
 const FB_CONFIG={apiKey:"AIzaSyD4Z6mRB5b3LRZLZwv2SxwvuHwj_Gbnins",authDomain:"bot-brawl-9c79b.firebaseapp.com",databaseURL:"https://bot-brawl-9c79b-default-rtdb.firebaseio.com",
   projectId:"bot-brawl-9c79b",storageBucket:"bot-brawl-9c79b.firebasestorage.app",messagingSenderId:"697333526191",appId:"1:697333526191:web:c6530659b928147d8b6e5a"};
-const MPV=2; // bump when anything that changes fight results ships, so mixed versions can't share a lobby
+const MPV=3; // bump when anything that changes fight results ships, so mixed versions can't share a lobby
 // ?p=name gives a tab its own sign-in and garage, so one browser can play itself in ?net=local test mode
 const TABK=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('p'))||'';
 const MP_LIMITS=[600,900,1200,1500,2000,2500,3000,4000];

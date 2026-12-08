@@ -71,6 +71,7 @@ The game script is a single `{ ... }` block, so nothing leaks to `window`. In br
 
 ## Design decisions (keep these unless Austin says otherwise)
 - **Body-blocked melee hits the blocker** (Austin, Dec 2026): if a melee bot's target is out of reach, it strikes the nearest enemy in reach within ±0.9 rad of its facing. Small effect in the sim (fights a second or so shorter).
+- **No stun-lock** (Austin, Dec 2026): a running stun can't be refreshed, and after it ends the bot ignores stuns for 1.2 s (`stun()`, `STUN_IMM`). Before: Blackout could hold a bot for 20–30 s; now max 1.4 s, enemies stunned ~35% of the time instead of ~80%.
 - **Ranged bots get no automatic defensive behavior.** Austin wants players to set kite or retreat orders themselves.
 - **Economy:**
   - Start with $750 cash. Repairs cost ~30% of bot value × damage, or 35% if the bot is destroyed. Selling a damaged bot deducts its repair cost, and a damaged bot must be repaired before it can be dismantled.
