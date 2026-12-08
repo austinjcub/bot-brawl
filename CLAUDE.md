@@ -104,9 +104,7 @@ Because fights are deterministic, players never need to stream a battle. They sw
    - Matches: every device decodes codes and runs `simMatch()` headless (HEADLESS flag stops `finish()` UI) to get results/stats instantly, then shows the fight via `startBattle('mp')` + `setupFight()`. Tournament = single elimination, seeded by the match seed, byes for top seeds (`runBracket`).
    - Free-for-all: `NSIDES` 3–6, spawns on a circle (`ffaSpawn`; an ellipse gave spawn bias), pillars near spawns removed (`ffaObs`), placings by `ffaRank()`. Arena: 1v1 by bots per team, FFA by total bots (M/L/X; X = 760×570).
    - Bump `MPV` with any change that alters fight results.
-   - Peer-to-peer via WebRTC using PeerJS or similar, or a tiny relay server (e.g. a Cloudflare Worker or PartyKit).
-   - The host picks rules (value limit, arena size). Both players build, lock in, exchange teams, agree a seed, and watch the same fight.
-   - This also covers brothers on the same Wi-Fi.
+   - Firebase rules are published (Dec 2026); the config is in `FB_CONFIG`.
 3. **True offline LAN hosting** needs a native or desktop wrapper (browsers can't listen on ports). Defer it.
 
 Things to verify before multiplayer:
