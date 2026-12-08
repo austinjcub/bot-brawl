@@ -1465,11 +1465,12 @@ async function createRoom(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';
     if(ok){await enterRoom(code);return}}
   throw'Could not make a lobby. Try again.'}
 async function joinRoom(code){code=String(code||'').trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code))throw'Lobby codes are 4 letters.';
-  let why='';const ok=await NET.tx('rooms/'+code,cur=>{if(!cur){why=`There's no lobby called ${code}.`;return undefined}
-    if(cur.v!==MPV){why='That lobby is on a different version of the game. Everyone should reload the page.';return undefined}
-    const ps=cur.players||{};if(!ps[ME.id]&&Object.keys(ps).length>=6){why='That lobby is full (6 players).';return undefined}
-    ps[ME.id]={...(ps[ME.id]||{join:NET.now(),ready:false}),name:ME.name};cur.players=ps;return cur});
-  if(!ok)throw why||'Could not join that lobby.';await enterRoom(code)}
+  // read first, then write just my own player entry. (A Firebase transaction is first called with null before it has the
+  // room's data, and returning "no such room" then cancels it, so joining failed every time.)
+  const cur=await NET.get('rooms/'+code);if(!cur)throw`There's no lobby called ${code}.`;
+  if(cur.v!==MPV)throw'That lobby is on a different version of the game. Everyone should reload the page.';
+  const ps=cur.players||{};if(!ps[ME.id]&&Object.keys(ps).length>=6)throw'That lobby is full (6 players).';
+  await NET.set(`rooms/${code}/players/${ME.id}`,{...(ps[ME.id]||{join:NET.now(),ready:false}),name:ME.name});await enterRoom(code)}
 async function enterRoom(code){if(roomOff)roomOff();RCODE=code;lastMatch=-1;TOUR=null;MPM=null;localStorage.setItem('bb_room'+TABK,code);NET.presence(`rooms/${code}/online/${ME.id}`);
   let first=true;roomOff=NET.on('rooms/'+code,r=>{ROOM=r;if(!r||!r.players||!r.players[ME.id]){if(!first||!r){ROOM=null;RCODE=null;if(roomOff)roomOff();roomOff=null;localStorage.removeItem('bb_room'+TABK)}}
     first=false;onRoom()})}
