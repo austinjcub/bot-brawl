@@ -95,7 +95,15 @@ Because fights are deterministic, players never need to stream a battle. They sw
    - `startBattle('friend')` uses `FRIEND`; `LAST.fr` marks friend fights and replays. Friend fights change no cash, damage, `S.prof` or run state.
    - The result screen shows a 4-character "fight check" (hash of every bot's final HP and the time) so players can confirm they saw the same fight.
    - Bump `FR_V` if the code format or anything that changes fight results breaks compatibility; players need the same game version.
-2. **Online rooms with a 4-letter code** (recommended next):
+2. **Online lobbies** — built on branch `multiplayer-lobby` (Dec 2026). "Online" tab.
+   - Backend: Firebase Realtime Database (Austin's free project). Paste the web config into `FB_CONFIG`; paste `firebase-rules.json` into the console's Rules tab. The SDK is vendored in `vendor/firebase/` (v13.4.0, import path rewritten to local), loaded only when opening Online.
+   - `?net=local` swaps in `localNet()` (localStorage + Web Locks) so tabs in one browser can play each other; add `&p=Name` per tab for separate sign-in and garage. Cross-tab localStorage can still drop a concurrent write now and then, so stat counts in this mode are approximate.
+   - Accounts: `users/{id}` = {name, pin (SHA-256 of id+PIN), stats, teams, seen}. Deliberately not secure (Austin asked for "nothing too secure").
+   - Online garage: entering Online swaps `S` to a second save (`botbrawl1_online`) with every part unlocked and huge cash (`swapSave`); Career swaps back. Austin chose free build to a host-set value limit.
+   - Rooms: `rooms/{CODE}` = {v: MPV, host, rules{mode ffa|tour, limit, bots}, players{id:{name,join,ready,code,val,n}}, online{id}, match{id,kind,seed,players[{id,name,code}]}, results}. Effective host = host if online, else earliest online player.
+   - Matches: every device decodes codes and runs `simMatch()` headless (HEADLESS flag stops `finish()` UI) to get results/stats instantly, then shows the fight via `startBattle('mp')` + `setupFight()`. Tournament = single elimination, seeded by the match seed, byes for top seeds (`runBracket`).
+   - Free-for-all: `NSIDES` 3–6, spawns on a circle (`ffaSpawn`; an ellipse gave spawn bias), pillars near spawns removed (`ffaObs`), placings by `ffaRank()`. Arena: 1v1 by bots per team, FFA by total bots (M/L/X; X = 760×570).
+   - Bump `MPV` with any change that alters fight results.
    - Peer-to-peer via WebRTC using PeerJS or similar, or a tiny relay server (e.g. a Cloudflare Worker or PartyKit).
    - The host picks rules (value limit, arena size). Both players build, lock in, exchange teams, agree a seed, and watch the same fight.
    - This also covers brothers on the same Wi-Fi.

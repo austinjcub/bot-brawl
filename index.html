@@ -40,6 +40,42 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div></header>
 
 <main class="wrap">
+<div class="mpstrip" id="mpStrip"><b>Online garage</b><span>Free build with every part. Lobbies limit your lineup's total value.</span><button id="mpBack">Back to lobby</button><button id="mpCareer" class="ghost">Career</button></div>
+<style>
+.mpstrip{display:none;align-items:center;flex-wrap:wrap;gap:6px 12px;background:#1f2a44;color:#fff;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
+.mpstrip span{flex:1;color:#c8d6f5;min-width:200px}.mpstrip button{min-height:36px;border-color:#55585e;background:transparent;color:#fff}.mpstrip #mpBack{background:var(--blue);border-color:var(--blue)}
+.mpmode .mpstrip{display:flex}.fighting .mpstrip{display:none!important}
+.mpmode .top .stats,.mpmode #navFight,.mpmode #luInfo,.mpmode #runBar,.mpmode #scoutH,.mpmode .lineup .meter,.mpmode #gMsg{display:none!important}
+button.ghost{background:transparent;border-color:var(--line);color:inherit}
+#lobby .dark{margin-bottom:14px}
+#lobby h3{font:700 13px Inter,sans-serif;color:#b9b6ae;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+#lobby .top2{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}#lobby .top2 h2{margin:0}#lobby .top2 .ghost{margin-left:auto}
+#lobby .code{font:28px "Russo One",sans-serif;color:var(--acc);letter-spacing:.12em;margin-left:6px}
+#lobby input,#lobby select{font:600 16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:2px solid #55585e;background:#26282c;color:#fff;min-width:0}
+#lobby label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#b9b6ae;margin-bottom:8px}
+#lobby .dark button{border-color:#55585e;background:transparent;color:#fff}#lobby .dark button.go{background:var(--acc);border-color:var(--acc)}#lobby .dark button:disabled{opacity:.45}
+.lbform{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.lbform label{margin:0}
+.lbgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px}
+@media(max-width:820px){.lbgrid{grid-template-columns:minmax(0,1fr)}}
+.lbps{display:flex;flex-direction:column;gap:6px}
+.lbp{display:grid;grid-template-columns:14px 1fr;align-items:center;column-gap:8px;background:#26282c;border-radius:10px;padding:7px 10px}
+.lbp i{width:12px;height:12px;border-radius:50%}.lbp small{grid-column:2/-1;color:#b9b6ae}.lbp.off{opacity:.5}
+.tagc{justify-self:start;font-size:11px;font-weight:700;background:#3a3d44;border-radius:6px;padding:1px 6px;margin-left:4px}
+.lbteam{display:flex;flex-wrap:wrap;gap:4px;min-height:52px}.lbteam img{width:48px;height:48px}
+.row2b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.small{font-size:12px}
+.lbstart{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}.lbstart .go{font:18px "Russo One",sans-serif;min-height:50px;padding:0 22px}
+.lbtour,.lbres{margin-top:16px;border-top:1px solid #36383d;padding-top:12px}
+.lbrow{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #2c2e33}.lbrow span{flex:1;min-width:0}.lbrow small{color:#b9b6ae}.lbrow button{min-height:36px}
+.lbtour .win{color:#3ccf6e;font-weight:700}
+.lbres ol{margin:0 0 10px;padding-left:22px}
+.lbstats{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#b9b6ae}.lbstats b{color:#fff}
+.vso.multi .team.red,.vso.multi .vsl{display:none}
+.vso.multi{grid-template-columns:minmax(0,1fr)!important}.vso.multi .team.blue{grid-column:1!important}
+.vso.multi .row2{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}
+.mpvs{display:flex;flex-direction:column;gap:4px;border-left:4px solid var(--c);padding-left:6px}.mpvs>b{color:var(--c);font:400 16px "Russo One",sans-serif}
+.mpvs .chip{grid-template-columns:36px minmax(0,1fr)!important}.mpvs .chip img{width:36px!important;height:36px!important;grid-row:1/3!important}
+</style>
 <style>
 .over{color:var(--red)!important}
 .note{font-size:13px;color:var(--mute);margin:14px 0 0}
@@ -316,6 +352,21 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .ucard{background:#fff;color:#1b1c1e;border:2px solid var(--acc);border-radius:12px;padding:10px 14px;text-align:left;min-width:180px}
 .ucard small{display:block;font-size:11px;font-weight:700;color:#993c1d}.ucard.salv{border-color:#3ccf6e}.ucard.salv small{color:#1d7a3f}.ucard b{font-size:16px}
 </style>
+<section id="lobby" class="scr hide">
+  <div class="dark">
+    <div class="top2"><h2>Play online</h2><span class="mute" id="lbNet"></span></div>
+    <div id="lbSign" class="hide"><p class="mute">Pick a name and a 4-digit PIN. Use the same ones on any device to get your stats and saved teams back. New name = new player.</p>
+      <div class="lbform"><label>Name<input id="lbName" maxlength="16" autocomplete="username" placeholder="Your name"></label><label>PIN<input id="lbPin" maxlength="4" inputmode="numeric" type="password" autocomplete="current-password" placeholder="1234" style="width:90px"></label><button id="lbSignBtn" class="go">Sign in / sign up</button></div></div>
+    <div id="lbMe" class="hide"><div class="top2"><span>Signed in as <b id="lbWho"></b></span><div class="lbstats" id="lbStats"></div><button id="lbOut" class="ghost">Sign out</button></div></div>
+    <div class="gmsg" id="lbMsg" style="color:#ffb08f;margin-top:8px"></div>
+  </div>
+  <div class="dark hide" id="lbNoRoom"><div class="lbform"><button id="lbCreate" class="go">Create a lobby</button><span class="mute">or</span><label>Lobby code<input id="lbCode" maxlength="4" placeholder="ABCD" autocomplete="off" style="width:110px;text-transform:uppercase"></label><button id="lbJoin">Join</button></div></div>
+  <div class="dark hide" id="lbRoom"></div>
+  <div class="dark hide" id="lbSaved"><div class="top2"><h2 style="font-size:20px">Saved teams</h2><span class="mute">Saved to your name, so they follow you to any device.</span></div>
+    <div class="lbform" style="margin:10px 0"><label>Name for your current lineup<input id="lbTName" maxlength="24" placeholder="e.g. Laser kiters"></label><button id="lbSave">Save lineup</button></div>
+    <div id="lbTeams"></div></div>
+</section>
+
 <section id="battle" class="scr hide">
   <div class="bbar"><div class="vs"><span class="b">Your team</span> vs <span class="r" id="enName">Rivals</span></div>
     <div class="row" style="margin:0"><button id="spdBtn">Speed 1×</button><button id="skipBtn">Skip</button><button id="rsBtn" title="Restart this fight from the beginning">Restart</button></div></div>
@@ -341,7 +392,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:520px){.tabbar{padding:8px 6px}.tabbar .in{gap:4px}.tabbar button{padding:0 4px;font-size:13px;min-width:0}.tabbar .fightb{font-size:14px;white-space:nowrap}}
 </style>
 <nav class="tabbar" aria-label="Main"><div class="in">
-  <button data-go="career">Career</button><button data-go="hangar" aria-current="page">Hangar</button><button data-go="editor">Workshop</button><button data-go="parts">Parts</button>
+  <button data-go="career">Career</button><button data-go="hangar" aria-current="page">Hangar</button><button data-go="editor">Workshop</button><button data-go="parts">Parts</button><button data-go="lobby">Online</button>
   <button class="fightb" id="navFight">Fight</button>
 </div></nav>
 
@@ -613,23 +664,25 @@ const TOURN=[['Rust Bucket Lot',600,0,250,1],['Tin Can Yard',690,50,375,1],["Scr
   ['Meltdown Arena',2800,850,2300,2],['Titan Forge',3100,1000,2600,3],['The Grinder',3400,1150,3000,3],['Overload 3000',3700,1300,3400,3],['The Final Circuit',4000,1500,5000,3]]
   .map(([n,cap,fee,prize],i)=>({n,cap,fee,prize,t:i+1,size:i<5?'S':i<10?'M':'L',riv:[1,1,2,2,2, 3,4,3,4,4, 4,5,4,5,5][i]}));
 // arena sizes: bigger floors fit bigger teams
-const ARENA={S:{n:'Small',w:400,h:300,max:3},M:{n:'Medium',w:520,h:390,max:4},L:{n:'Large',w:640,h:480,max:5}};
+const ARENA={S:{n:'Small',w:400,h:300,max:3},M:{n:'Medium',w:520,h:390,max:4},L:{n:'Large',w:640,h:480,max:5},X:{n:'Huge',w:760,h:570,max:5}};
 const maxBots=()=>ARENA[curT().size].max;
 const UNLOCK={scout:1,brawler:1,tank:3,none:1,light:1,comp:2,heavy:5,mg:1,saw:1,fire:1,cannon:2,nail:3,jack:4,laser:4,repair:4,rocket:6,shield:6,plasma:7,tesla:8,rifle:9};
 const ROUNDS=['Quarterfinal','Semifinal','Final'];
 // rounds per tournament: 1 at the first stop, 2 for stops 2-4, then 3
 const nR=T=>T.t===1?1:T.t<=4?2:3,rName=(T,r)=>ROUNDS[3-nR(T)+r];
 const curT=()=>TOURN[(S.run?S.run.t:S.sel)-1],isOpen=id=>(UNLOCK[id]||1)<=S.best,arenaFor=id=>TOURN[(UNLOCK[id]||1)-1].n;
-const KEY='botbrawl1';
+let KEY='botbrawl1'; // 'botbrawl1_online' while in the online garage
 const emptyInv=()=>({c:{},a:{},w:{}});
 const fresh=()=>({cash:750,best:1,sel:1,wins:0,team:[],inv:emptyInv()});
-let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function loadSave(k){let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.team))S=fresh();
 S.team.forEach(fixBot);
 if(!S.inv)S.inv=emptyInv();
 if(!S.best){const old=300+(S.round||1)*250,i=TOURN.findIndex(t=>t.cap>=old);S.best=S.round>1?(i<0?TOURN.length:i+1):1;S.sel=S.best;delete S.round} // old saves: match the previous round's limit
 S.sel=Math.min(Math.max(1,S.sel||S.best),S.best);
 S.team.forEach((b,i)=>{if(typeof b.on!=='boolean')b.on=i<3});
+  return S}
+let S=loadSave(KEY);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 // repairs: damage carries over between fights until you pay to fix it
 const repairCost=b=>b.broken?Math.ceil(val(b)*.35/5)*5:b.dmg>.005?Math.max(5,Math.ceil(val(b)*b.dmg*.3/5)*5):0;
@@ -750,7 +803,9 @@ function setWTab(t){wTab=t;for(const b of document.querySelectorAll('[data-wt]')
 document.querySelector('.tabs[aria-label=Workshop]').addEventListener('click',e=>{const t=e.target.closest('[data-wt]');if(t)setWTab(t.dataset.wt)});
 $('wSel').addEventListener('change',e=>openEd(+e.target.value));
 function show(id){if(id==='garage')id='hangar';if(id!=='editor'&&id!=='battle')draft=null;document.body.classList.toggle('fighting',id==='battle');
-  for(const s of['career','hangar','editor','parts','battle'])$(s).classList.toggle('hide',s!==id);
+  if(id==='lobby')swapSave(true);else if(id==='career')swapSave(false);
+  for(const s of['career','hangar','editor','parts','battle','lobby'])$(s).classList.toggle('hide',s!==id);
+  if(id==='lobby')openLobby();
   for(const b of document.querySelectorAll('.tabbar [data-go]'))b.toggleAttribute('aria-current',b.dataset.go===id),b.dataset.go===id&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 function openEd(i){edI=i;orig=i>=0?S.team[i]:null;draft=orig?{...orig,move:orig.move.map(r=>({...r})),aim:orig.aim.map(r=>({...r})),smove:(orig.smove||DEF_SMOVE()).map(r=>({...r})),saim:(orig.saim||DEF_SAIM()).map(r=>({...r}))}:{up:null,smove:DEF_SMOVE(),saim:DEF_SAIM(),name:'Bot '+(S.team.length+1),c:'scout',a:'none',w:'mg',move:DEF_MOVE(),aim:DEF_AIM()};draft.src=orig?'orig':(have('w','mg')?'mg':'buy');$('wSel').innerHTML=S.team.map((b,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(b.name)}</option>`).join('')+`<option value="-1"${i<0?' selected':''}>+ New bot</option>`;$('eName').value=draft.name;$('eScrap').classList.toggle('hide',!orig);$('eSell').classList.toggle('hide',!orig);renderEd();renderRules();show('editor')}
 const SLOTS=[['c',CH],['a',AR],['w',WP]];
@@ -963,21 +1018,28 @@ function mk0(b,side,i,n){const c=g(CH,b.c),a=g(AR,b.a),w=pathOf(b).length?clsWea
   return{move:b.move||DEF_MOVE(),aim:b.aim||DEF_AIM(),smove:b.smove||DEF_SMOVE(),saim:b.saim||DEF_SAIM(),dps:w.sup?0:w.cls?w.d*w.n2*1000/w.cd:wdps(w),sup:!!w.sup,shT:0,shR:0,act:'nearest',name:b.name,c:b.c,a:b.a,side,w,r:c.r,max,hp:max,red:a.red,sp:c.sp*(1-.35*load/c.cap)*(1-(a.slow||0))*.6*(w.speed||1),...(NSIDES>2?(q=>({x:q.x,y:q.y,ang:q.ang,body:q.ang}))(ffaSpawn(side,i,n)):{x:side?AW-50*AW/400:50*AW/400,y:AH*(i+1)/(n+1),ang:side?Math.PI:0,body:side?Math.PI:0}),seed:Math.floor(rnd()*997),lostN:0,lastAtk:0,lastHit:-9999,stunT:0,bleed:null,dashT:0,dashCd:800,cloneCd:1500,cd:200+rnd()*600,st:rnd()<.5?1:-1,hit:0,spin:0}}
 function startBattle(mode){mode=typeof mode==='string'?mode:'normal';let TT,sq,en,seed;
   if(mode==='normal'){TT=curT();if(!canFight())return;sq=ready().map(b=>({...JSON.parse(JSON.stringify(b)),_i:S.team.indexOf(b)}));seed=Math.floor(Math.random()*2**31);rs=seed;en=S.run&&S.run.next||enemyTeam(TT,3-nR(TT)+(S.run?S.run.round:0))}
+  else if(mode==='mp'){if(!MPM)return;TT={...TOURN[MPM.lay-1],n:MPM.label,size:MPM.size};MPM.TT=TT;sq=JSON.parse(JSON.stringify(MPM.sides[0].team));en=JSON.parse(JSON.stringify(MPM.sides[1].team));seed=MPM.seed}
   else if(mode==='friend'){if(!FRIEND)return;TT=FRIEND.TT;sq=JSON.parse(JSON.stringify(FRIEND.A));en=JSON.parse(JSON.stringify(FRIEND.B));seed=FRIEND.seed}
-  else{if(!LAST)return;TT=LAST.fr?LAST.fr.TT:TOURN[LAST.t-1];if(mode==='rematch'&&S.cash<TT.fee)return;sq=JSON.parse(JSON.stringify(LAST.team));en=JSON.parse(JSON.stringify(LAST.en));seed=mode==='replay'?LAST.seed:Math.floor(Math.random()*2**31)}
+  else{if(!LAST)return;TT=LAST.fr?LAST.fr.TT:LAST.mp?LAST.mp.TT:TOURN[LAST.t-1];if(mode==='rematch'&&S.cash<TT.fee)return;sq=JSON.parse(JSON.stringify(LAST.team));en=JSON.parse(JSON.stringify(LAST.en));seed=mode==='replay'?LAST.seed:Math.floor(Math.random()*2**31)}
   if(mode==='normal'){if(!S.run){S.cash-=TT.fee;S.run={t:TT.t,round:0}}if(S.run.next!==en)S.run.intel=LASTINTEL;S.run.next=en;save()}
-  if(mode!=='replay')LAST={round:S.run&&mode!=='friend'?S.run.round:0,t:TT.t,team:JSON.parse(JSON.stringify(sq)),en:JSON.parse(JSON.stringify(en)),seed,fr:mode==='friend'?FRIEND:null};
+  if(mode!=='replay')LAST={mp:mode==='mp'?{...MPM}:null,round:S.run&&mode==='normal'?S.run.round:0,t:TT.t,team:JSON.parse(JSON.stringify(sq)),en:JSON.parse(JSON.stringify(en)),seed,fr:mode==='friend'?FRIEND:null};
   NSIDES=2;OUT=[];MODE=mode;BT=TT;rs=seed;AW=ARENA[TT.size].w;AH=ARENA[TT.size].h;OBS=makeObs(TT.t);
   $('enName').textContent=`${TT.n} · ${rName(TT,LAST?LAST.round:0)}${mode==='replay'?' · replay':''}`;$('rsBtn').classList.toggle('hide',mode!=='replay');
   {const fr=LAST&&LAST.fr;document.querySelector('.bbar .vs .b').textContent=fr?fr.names[0]:'Your team';if(fr)$('enName').textContent=fr.names[1]+(mode==='replay'?' · replay':'')}
   U=[...sq.map((b,i)=>mk(b,0,i,sq.length)),...en.map((b,i)=>mk(b,1,i,en.length))];B=[];FX=[];T=0;LASTD=0;done=false;stepAcc=0;
+  if(LAST&&LAST.mp)setupFight(LAST.mp.sides,LAST.seed,LAST.mp.size,LAST.mp.lay);
   $('res').classList.add('hide');show('battle');sizeCv();
   paused=mode!=='replay';if(paused){const ords=b=>{const sm=isSup(b),m=(sm?b.smove||DEF_SMOVE():b.move||DEF_MOVE()),t=(sm?b.saim||DEF_SAIM():b.aim||DEF_AIM());return`${lbl(sm?SMOVE:MOVE,m[m.length-1].d)} · ${lbl(sm?SAIM:AIM,t[t.length-1].d)}`};
   const chip=(b,o)=>`<div class="chip">${icon(b,o?1:0)}<span>${esc(b.name)}</span><small>${wName(b)}</small><span class="ords">${ords(b)}</span></div>`;$('vsBlue').innerHTML=sq.map(b=>chip(b,0)).join('');$('vsRed').innerHTML=en.map(b=>chip(b,1)).join('');$('vso').querySelector('.team.blue b').textContent=LAST.fr?LAST.fr.names[0]:'Your team';$('vsRedName').innerHTML=LAST.fr?esc(LAST.fr.names[1]):`${rName(TT,LAST.round)} · ${TT.n}`+(!LAST.fr&&S.run&&S.run.intel?`<small style="display:block;font:500 12px Inter,sans-serif;color:#ffd6d3;margin-top:2px">🧠 ${esc(S.run.intel)}</small>`:'')}
+  if(LAST.mp){const mp=LAST.mp,two=mp.sides.length===2;document.querySelector('.bbar .vs .b').textContent=two?mp.sides[0].name:mp.label;$('enName').textContent=(two?mp.sides[1].name:`${mp.sides.length} teams`)+(mode==='replay'?' · replay':'');
+    if(paused){const ch=(b,s)=>`<div class="chip">${icon(b,s)}<span>${esc(b.name)}</span><small>${wName(b)}</small></div>`;
+      if(two){$('vsBlue').innerHTML=mp.sides[0].team.map(b=>ch(b,0)).join('');$('vsRed').innerHTML=mp.sides[1].team.map(b=>ch(b,1)).join('');$('vso').querySelector('.team.blue b').textContent=mp.sides[0].name;$('vsRedName').textContent=`${mp.sides[1].name} · ${mp.label}`}
+      else{$('vso').querySelector('.team.blue b').textContent=`${mp.label} · ${mp.sides.length} teams`;$('vsBlue').innerHTML=mp.sides.map((sd,s)=>`<div class="mpvs" style="--c:${SIDEC[s]}"><b>${esc(sd.name)}</b>${sd.team.map(b=>ch(b,s)).join('')}</div>`).join('');$('vsRed').innerHTML='';$('vsRedName').textContent=''}}
+    $('vso').classList.toggle('multi',!two)}else $('vso').classList.remove('multi');
   $('vso').classList.toggle('hide',!paused);running=true;const id=++loopId;stepAcc=0;requestAnimationFrame(()=>loop(id))}
 let paused=false;
 $('vsGo').addEventListener('click',()=>{paused=false;$('vso').classList.add('hide')});
-$('vsBack').addEventListener('click',()=>{running=false;paused=false;$('vso').classList.add('hide');renderGarage();show('hangar')});
+$('vsBack').addEventListener('click',()=>{running=false;paused=false;$('vso').classList.add('hide');renderGarage();show(LAST&&LAST.mp?'lobby':'hangar')});
 $('fightBtn').addEventListener('click',()=>startBattle('normal'));
 let stepAcc=0;$('spdBtn').addEventListener('click',()=>{spd=spd===1?3:spd===3?.5:1;$('spdBtn').textContent=`Speed ${spd===.5?'½':spd}×`});
 $('rsBtn').addEventListener('click',()=>startBattle('replay'));
@@ -1182,10 +1244,16 @@ function salvage(en,chance){if(Math.random()>chance||!en.length)return null;cons
   if(r<.6&&e.w!=='none'){const k=wKey(e);S.inv.w[k]=have('w',k)+1;return itemName(k)}
   if(r<.85&&e.a!=='none'){S.inv.a[e.a]=have('a',e.a)+1;return g(AR,e.a).n}
   S.inv.c[e.c]=have('c',e.c)+1;return g(CH,e.c).n}
-function finish(){done=true;
+function finish(){done=true;if(HEADLESS)return;
   const pct=s=>{const t=U.filter(u=>u.side===s&&!u.decoy);return t.reduce((a,u)=>a+u.hp/u.max,0)/t.length};
   const a=pct(0),b=pct(1),win=a>b+.005;
   const T=BT;$('resCash').textContent='';$('resCards').innerHTML='';$('rnBtn').classList.add('hide');$('rmBtn').classList.add('hide');$('rpBtn').classList.toggle('hide',!LAST);
+  $('resBtn').textContent=LAST&&LAST.mp?'Back to lobby':'Back to hangar';
+  if(LAST&&LAST.mp){const mp=LAST.mp,rk=ffaRank(),ck=friendCheck(),nm=s=>`<b style="color:${SIDEC[s]}">${esc(mp.sides[s].name)}</b>`;$('resWallet').innerHTML='';
+    $('resT').textContent=`${mp.sides[rk[0]].name} wins`;
+    $('resP').innerHTML=(mp.sides.length>2?rk.map((s,i)=>`${i+1}. ${nm(s)} ${Math.round(sideHp(s)*100)}%`).join(' · '):`${nm(0)} ${Math.round(sideHp(0)*100)}% · ${nm(1)} ${Math.round(sideHp(1)*100)}% HP left`)+`<br><small>Fight check <b style="font-size:1.2em;letter-spacing:.08em">${ck}</b>. It should match on everyone's screen.</small>`;
+    if(mp.tour!=null&&TOUR&&TOUR.br.matches[mp.tour+1]){$('rnBtn').textContent='Watch next match';$('rnBtn').classList.remove('hide')}
+    setTimeout(()=>$('res').classList.remove('hide'),500);renderLobby();return}
   if(LAST&&LAST.fr){const fr=LAST.fr,ck=friendCheck();$('resWallet').innerHTML='';$('rmBtn').classList.add('hide');
     $('resT').textContent=Math.abs(a-b)<=.005?'Draw':`${fr.names[win?0:1].replace(' (you)','')} wins`;
     $('resP').innerHTML=`${esc(fr.names[0])} ${Math.round(a*100)}% · ${esc(fr.names[1])} ${Math.round(b*100)}% HP left<br><small>Fight check <b style="font-size:1.2em;letter-spacing:.08em">${ck}</b>. It should match on your friend's screen.</small>`;
@@ -1213,8 +1281,8 @@ function renderWallet(){const rc=S.team.reduce((s,b)=>s+repairCost(b),0),can=S.t
   $('resWallet').innerHTML=`<span>Cash <b>$${S.cash.toLocaleString()}</b></span>`+(rc?`<button id="resRep"${can?'':' disabled'}>Repair all · $${rc}</button>`:`<span style="color:#1d7a3f">Team fully repaired</span>`)}
 $('resWallet').addEventListener('click',e=>{if(!e.target.closest('#resRep'))return;for(const b of S.team){const c=repairCost(b);if(c&&S.cash>=c){S.cash-=c;repBot(b)}}save();renderWallet();renderGarage();
   for(const c of $('resCards').querySelectorAll('.ucard'))if(c.querySelector('small').textContent==='REPAIRS'){const rc=S.team.reduce((s,b)=>s+repairCost(b),0);if(rc)c.querySelector('b').textContent=`$${rc} to fix your team`;else c.remove()}});
-$('resBtn').addEventListener('click',()=>{running=false;renderGarage();show('hangar')});
-$('rnBtn').addEventListener('click',()=>{running=false;renderGarage();if(S.run&&canFight())startBattle('normal');else show(S.run?'hangar':'career')});
+$('resBtn').addEventListener('click',()=>{running=false;renderGarage();show(LAST&&LAST.mp?'lobby':'hangar')});
+$('rnBtn').addEventListener('click',()=>{running=false;if(LAST&&LAST.mp){if(TOUR&&LAST.mp.tour!=null)watchTour(LAST.mp.tour+1);return}renderGarage();if(S.run&&canFight())startBattle('normal');else show(S.run?'hangar':'career')});
 $('rpBtn').addEventListener('click',()=>startBattle('replay'));
 $('rmBtn').addEventListener('click',()=>{if(!$('rmBtn').disabled)startBattle('rematch')});
 // armor looks: each tier its own finish, built from one plate per chassis edge
@@ -1325,6 +1393,203 @@ $('frShare').addEventListener('click',async()=>{if(!frMine)return;const b=$('frS
 $('frShare').textContent=canShare?'Share':'Copy';
 $('frGo').addEventListener('click',startFriend);
 $('frMine').addEventListener('focus',e=>e.target.select());
+// ================= Online play: accounts, lobbies, free-for-all and tournaments =================
+// Shared data lives in Firebase Realtime Database (FB_CONFIG below). Add ?net=local to the URL to use this browser's
+// localStorage instead, which lets several tabs play each other for testing. Every device simulates each fight itself
+// from the teams plus a seed, exactly like Friend fight, so only team codes and rules go over the network.
+const FB_CONFIG=null; // paste the web app's firebaseConfig object here
+const MPV=1; // bump when anything that changes fight results ships, so mixed versions can't share a lobby
+// ?p=name gives a tab its own sign-in and garage, so one browser can play itself in ?net=local test mode
+const TABK=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('p'))||'';
+const MP_LIMITS=[600,900,1200,1500,2000,2500,3000,4000];
+let NET=null,NETERR='',ME=null,ROOM=null,RCODE=null,roomOff=null,MPM=null,TOUR=null,HEADLESS=false,inMP=false,lastMatch=0,lbMsgT='',startArm=false;
+const mpIds=()=>ROOM&&ROOM.players?Object.keys(ROOM.players).sort((a,b)=>(ROOM.players[a].join||0)-(ROOM.players[b].join||0)||(a<b?-1:1)):[];
+const isOn=id=>!!(ROOM&&ROOM.online&&ROOM.online[id]);
+const effHost=()=>{if(!ROOM)return null;if(isOn(ROOM.host))return ROOM.host;return mpIds().find(isOn)||ROOM.host};
+
+// ---- network layer: same small API for Firebase and the local test version ----
+function localNet(){const K='bbnet',subs=new Set();
+  const read=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}};
+  const parts=p=>String(p).split('/').filter(Boolean);
+  const at=(o,p)=>parts(p).reduce((x,k)=>x==null?null:x[k],o);
+  const put=(o,p,v)=>{const ks=parts(p);let x=o;for(let i=0;i<ks.length-1;i++){if(typeof x[ks[i]]!=='object'||x[ks[i]]===null)x[ks[i]]={};x=x[ks[i]]}
+    if(v==null)delete x[ks[ks.length-1]];else x[ks[ks.length-1]]=JSON.parse(JSON.stringify(v))};
+  const fire=()=>{const d=read();for(const s of subs){const v=JSON.stringify(at(d,s.p)??null);if(v!==s.last){s.last=v;s.cb(JSON.parse(v))}}};
+  window.addEventListener('storage',e=>{if(e.key===K)fire()});
+  // tabs share one localStorage tree; a Web Lock stops two tabs' read-modify-write from overwriting each other
+  const write=f=>navigator.locks.request('bbnet',()=>{const d=read();f(d);localStorage.setItem(K,JSON.stringify(d));fire()});
+  return{kind:'local',get:async p=>at(read(),p)??null,set:async(p,v)=>write(d=>put(d,p,v)),update:async(p,o)=>write(d=>{for(const k in o)put(d,p+'/'+k,o[k])}),
+    on:(p,cb)=>{const s={p,cb,last:undefined};subs.add(s);setTimeout(fire);return()=>subs.delete(s)},
+    tx:async(p,fn)=>{let r;await write(d=>{r=fn(at(d,p)??null);if(r!==undefined)put(d,p,r)});return r},
+    presence:p=>{write(d=>put(d,p,true));window.addEventListener('pagehide',()=>write(d=>put(d,p,null)))},
+    unpresence:p=>write(d=>put(d,p,null)),now:()=>Date.now()}}
+async function fbNet(cfg){const A=await import('./vendor/firebase/firebase-app.js'),D=await import('./vendor/firebase/firebase-database.js');
+  const app=A.initializeApp(cfg),db=D.getDatabase(app),r=p=>D.ref(db,p);let off=0;D.onValue(r('.info/serverTimeOffset'),s=>{off=s.val()||0});
+  const pres=new Map();
+  return{kind:'firebase',get:async p=>(await D.get(r(p))).val(),set:(p,v)=>D.set(r(p),v),update:(p,o)=>D.update(r(p),o),
+    on:(p,cb)=>D.onValue(r(p),s=>cb(s.val())),
+    tx:async(p,fn)=>{let out;const res=await D.runTransaction(r(p),c=>{out=fn(c);return out});return res.committed?out:undefined},
+    // stays true while this tab is connected; Firebase removes it when the connection drops
+    presence:p=>{const un=D.onValue(r('.info/connected'),s=>{if(s.val()){D.onDisconnect(r(p)).remove();D.set(r(p),true)}});pres.set(p,un)},
+    unpresence:p=>{const un=pres.get(p);if(un)un();pres.delete(p);D.onDisconnect(r(p)).cancel();return D.remove(r(p))},now:()=>Date.now()+off}}
+async function initNet(){if(NET||NETERR)return NET;
+  try{if(new URLSearchParams(location.search).get('net')==='local')NET=localNet();else if(FB_CONFIG)NET=await fbNet(FB_CONFIG);else NETERR="Online play isn't switched on yet."}
+  catch(e){NETERR="Couldn't reach the online server. Check your connection and reload."}
+  return NET}
+
+// ---- accounts: a username and a 4-digit PIN. Not real security, just enough to keep brothers out of each other's saves ----
+const uidOf=n=>String(n||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
+async function pinHash(id,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('botbrawl|'+id+'|'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)}
+async function signIn(name,pin){name=String(name||'').trim().slice(0,16);const id=uidOf(name);
+  if(id.length<3)throw'Pick a name with at least 3 letters or numbers.';if(!/^\d{4}$/.test(pin))throw'Your PIN must be 4 digits.';
+  const h=await pinHash(id,pin);let u=await NET.get('users/'+id);
+  if(!u){u={name,pin:h,created:NET.now(),stats:{fights:0}};await NET.set('users/'+id,u)}else if(u.pin!==h)throw`Wrong PIN for ${u.name}. New here? Pick a different name.`;
+  ME={id,name:u.name};localStorage.setItem('bb_me'+TABK,JSON.stringify({id,h}))}
+async function autoSignIn(){if(ME)return;let s=null;try{s=JSON.parse(localStorage.getItem('bb_me'+TABK))}catch(e){}if(!s)return;
+  const u=await NET.get('users/'+s.id);if(u&&u.pin===s.h)ME={id:s.id,name:u.name};else localStorage.removeItem('bb_me'+TABK)}
+function signOut(){leaveRoom();ME=null;localStorage.removeItem('bb_me'+TABK);renderLobby()}
+
+// ---- the online garage: a second save with every part open and money no object. Lobbies cap total team value ----
+const MPKEY='botbrawl1_online'+TABK;
+function swapSave(online){if(online===inMP)return;save();inMP=online;KEY=online?MPKEY:'botbrawl1';S=loadSave(KEY);
+  if(online)Object.assign(S,{cash:999999,best:TOURN.length,sel:TOURN.length,run:null});
+  draft=null;document.body.classList.toggle('mpmode',online);save();renderGarage()}
+
+// ---- rooms ----
+const rulesOf=()=>(ROOM&&ROOM.rules)||{mode:'ffa',limit:1500,bots:3};
+async function createRoom(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  for(let k=0;k<20;k++){const code=Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('');
+    const ok=await NET.tx('rooms/'+code,cur=>cur?undefined:{v:MPV,host:ME.id,created:NET.now(),rules:{mode:'ffa',limit:1500,bots:3},players:{[ME.id]:{name:ME.name,join:NET.now(),ready:false}}});
+    if(ok){await enterRoom(code);return}}
+  throw'Could not make a lobby. Try again.'}
+async function joinRoom(code){code=String(code||'').trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code))throw'Lobby codes are 4 letters.';
+  let why='';const ok=await NET.tx('rooms/'+code,cur=>{if(!cur){why=`There's no lobby called ${code}.`;return undefined}
+    if(cur.v!==MPV){why='That lobby is on a different version of the game. Everyone should reload the page.';return undefined}
+    const ps=cur.players||{};if(!ps[ME.id]&&Object.keys(ps).length>=6){why='That lobby is full (6 players).';return undefined}
+    ps[ME.id]={...(ps[ME.id]||{join:NET.now(),ready:false}),name:ME.name};cur.players=ps;return cur});
+  if(!ok)throw why||'Could not join that lobby.';await enterRoom(code)}
+async function enterRoom(code){if(roomOff)roomOff();RCODE=code;lastMatch=-1;TOUR=null;MPM=null;localStorage.setItem('bb_room'+TABK,code);NET.presence(`rooms/${code}/online/${ME.id}`);
+  let first=true;roomOff=NET.on('rooms/'+code,r=>{ROOM=r;if(!r||!r.players||!r.players[ME.id]){if(!first||!r){ROOM=null;RCODE=null;if(roomOff)roomOff();roomOff=null;localStorage.removeItem('bb_room'+TABK)}}
+    first=false;onRoom()})}
+function leaveRoom(){if(!RCODE||!NET)return;const code=RCODE,id=ME&&ME.id;if(roomOff)roomOff();roomOff=null;ROOM=null;RCODE=null;TOUR=null;localStorage.removeItem('bb_room'+TABK);
+  if(id){NET.unpresence(`rooms/${code}/online/${id}`);NET.set(`rooms/${code}/players/${id}`,null)}renderLobby()}
+async function setRules(k,v){if(effHost()!==ME.id)return;const up={['rules/'+k]:v};for(const id of mpIds())up[`players/${id}/ready`]=false;await NET.update('rooms/'+RCODE,up)}
+async function toggleReady(){const me=ROOM.players[ME.id],R=rulesOf();
+  if(me.ready)return NET.update(`rooms/${RCODE}/players/${ME.id}`,{ready:false});
+  const sq=squad(),v=teamVal();if(!sq.length)return lbMsg('Build a team first: tap Edit team.');
+  if(sq.length>R.bots)return lbMsg(`This lobby allows ${R.bots} bot${R.bots>1?'s':''} per team. You have ${sq.length} in your lineup.`);
+  if(v>R.limit)return lbMsg(`Your lineup is worth $${v}. The lobby limit is $${R.limit}.`);
+  const code=await teamCode();await NET.update(`rooms/${RCODE}/players/${ME.id}`,{ready:true,code,val:v,n:sq.length});lbMsg('')}
+async function startMatch(){if(effHost()!==ME.id)return;const ids=mpIds().filter(isOn),R=rulesOf();
+  if(ids.length<2)return lbMsg('You need at least 2 players online.');
+  if(!ids.every(id=>ROOM.players[id].ready&&ROOM.players[id].code))return lbMsg('Waiting for everyone to tap Ready.');
+  const id=((ROOM.match&&ROOM.match.id)||0)+1,seed=Math.floor(Math.random()*2**31);
+  const up={match:{id,kind:R.mode,seed,bots:R.bots,limit:R.limit,at:NET.now(),players:ids.map(i=>({id:i,name:ROOM.players[i].name,code:ROOM.players[i].code}))}};
+  for(const i of mpIds())up[`players/${i}/ready`]=false;await NET.update('rooms/'+RCODE,up)}
+
+// ---- running matches: every device works out the same results from codes + seed ----
+const arenaFor1v1=b=>b<=3?'S':b===4?'M':'L';
+const arenaForFFA=total=>total<=8?'M':total<=15?'L':'X';
+function setupFight(sides,seed,size,lay){NSIDES=sides.length;OUT=[];rs=seed;AW=ARENA[size].w;AH=ARENA[size].h;OBS=NSIDES>2?ffaObs(lay):makeObs(lay);
+  U=sides.flatMap((sd,s)=>sd.team.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),s,i,sd.team.length)));B=[];FX=[];T=0;LASTD=0;done=false}
+function simMatch(sides,seed,size,lay){HEADLESS=true;try{setupFight(sides,seed,size,lay);let n=0;while(!done&&n<20000){step();n++}
+    return{rank:ffaRank(),hp:sides.map((_,s)=>sideHp(s)),check:friendCheck()}}finally{HEADLESS=false;done=true;U=[];B=[];FX=[]}}
+const seedPos=n=>{let p=[0];while(p.length<n){const m=p.length*2;p=p.flatMap(x=>[x,m-1-x])}return p};
+function runBracket(sides,m){let r=m.seed>>>0;const rand=()=>{r=r+0x6D2B79F5|0;let t=Math.imul(r^r>>>15,1|r);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const order=sides.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  let size=1;while(size<sides.length)size*=2;let cur=seedPos(size).map(k=>k<order.length?order[k]:null);
+  const matches=[],out=[],R=Math.log2(size);let rd=0;
+  while(cur.length>1){const next=[],lost=[];for(let i=0;i<cur.length;i+=2){const a=cur[i],b=cur[i+1];if(a==null||b==null){next.push(a??b);continue}
+      const seed=fnv(m.seed+'|'+matches.length)&0x7fffffff,lay=1+seed%TOURN.length,size2=arenaFor1v1(m.bots),res=simMatch([sides[a],sides[b]],seed,size2,lay),w=res.rank[0]===0?a:b;
+      matches.push({rd,rn:R-rd,a,b,w,l:w===a?b:a,seed,size:size2,lay,res});next.push(w);lost.push(w===a?b:a)}
+    out.unshift(lost);cur=next;rd++}
+  return{matches,placing:[cur[0],...out.flat()],order}}
+const roundName=rn=>rn===1?'Final':rn===2?'Semifinal':rn===3?'Quarterfinal':'Round';
+async function onMatch(m,quiet){
+  const sides=[];for(const p of m.players){try{sides.push({id:p.id,name:p.name,team:(await readCode(p.code)).team})}catch(e){lbMsg(`${p.name}'s team code couldn't be read, so the match was skipped.`);return}}
+  const lay=1+m.seed%TOURN.length,mine=sides.findIndex(s=>s.id===ME.id);let result;
+  if(m.kind==='tour'){const br=runBracket(sides,m);TOUR={m,sides,br,seen:0};result={kind:'tour',order:br.placing.map(i=>sides[i].id)};}
+  else{const size=arenaForFFA(sides.reduce((s,x)=>s+x.team.length,0)),res=simMatch(sides,m.seed,size,lay);TOUR=null;
+    MPM={sides,seed:m.seed,size,lay,label:'Free-for-all'};result={kind:'ffa',order:res.rank.map(i=>sides[i].id),check:res.check}}
+  // results: everyone in the match writes the same thing; stats: each player updates only their own
+  if(mine>=0){NET.set(`rooms/${RCODE}/results/${m.id}`,{...result,at:m.at,n:sides.length});recordStats(m,result,sides,TOUR&&TOUR.br).catch(e=>console.error('stats',e))}
+  if(quiet){if(TOUR)TOUR.seen=TOUR.br.matches.length;return renderLobby()}
+  if(m.kind==='tour'){renderLobby();show('lobby');watchTour(0)}else startBattle('mp')}
+async function recordStats(m,result,sides,br){const k=`${RCODE}_${m.id}`,base='users/'+ME.id;if(await NET.get(`${base}/seen/${k}`))return;await NET.set(`${base}/seen/${k}`,true);
+  const place=result.order.indexOf(ME.id);
+  await NET.tx(base+'/stats',st=>{st=st||{};const inc=(f,n=1)=>{st[f]=(st[f]||0)+n};
+    if(result.kind==='ffa'){inc('ffa');if(place===0)inc('ffaWins');if(place<3)inc('ffaPodium')}
+    else{inc('tours');if(place===0)inc('tourWins');for(const x of br.matches){const a=sides[x.a].id,b=sides[x.b].id;if(a!==ME.id&&b!==ME.id)continue;inc('fights');if(sides[x.w].id===ME.id)inc('wins');else inc('losses')}}
+    return st})}
+function watchTour(i){if(!TOUR||!TOUR.br.matches[i])return;const x=TOUR.br.matches[i];TOUR.seen=Math.max(TOUR.seen,i+1);
+  MPM={sides:[TOUR.sides[x.a],TOUR.sides[x.b]],seed:x.seed,size:x.size,lay:x.lay,label:roundName(x.rn),tour:i};startBattle('mp')}
+
+// ---- saved teams on your account ----
+async function saveTeam(){const sq=squad();if(!sq.length)return lbMsg('Your lineup is empty.');const name=($('lbTName').value||'').trim().slice(0,24)||sq.map(b=>b.name).join(', ').slice(0,24);
+  const ts=await NET.get(`users/${ME.id}/teams`)||{};if(Object.keys(ts).length>=12)return lbMsg('You can keep 12 saved teams. Delete one first.');
+  await NET.set(`users/${ME.id}/teams/t${Date.now().toString(36)}`,{name,code:await teamCode(),val:teamVal(),n:sq.length});$('lbTName').value='';lbMsg(`Saved "${name}".`);renderTeams()}
+async function loadTeam(k){const t=await NET.get(`users/${ME.id}/teams/${k}`);if(!t)return;let d;try{d=await readCode(t.code)}catch(e){return lbMsg(typeof e==='string'?e:'That team could not be loaded.')}
+  for(const b of S.team)b.on=false;const room=8-S.team.length;if(d.team.length>room)S.team.splice(0,d.team.length-room);
+  for(const b of d.team)S.team.push(fixBot({...b,on:true,dmg:0,broken:false}));save();renderGarage();lbMsg(`Loaded "${t.name}" into your lineup.`);renderLobby()}
+async function renderTeams(){const el=$('lbTeams');if(!ME){el.innerHTML='';return}const ts=await NET.get(`users/${ME.id}/teams`)||{};const ks=Object.keys(ts).sort().reverse();
+  el.innerHTML=ks.length?ks.map(k=>`<div class="lbrow"><span><b>${esc(ts[k].name)}</b><small> · ${ts[k].n} bot${ts[k].n>1?'s':''} · $${ts[k].val}</small></span><button data-load="${k}">Load</button><button data-del="${k}" class="ghost">Delete</button></div>`).join(''):'<p class="mute">No saved teams yet.</p>'}
+
+// ---- lobby screen ----
+function lbMsg(t){lbMsgT=t;const e=$('lbMsg');if(e)e.textContent=t}
+async function openLobby(){renderLobby();await initNet();if(NET){await autoSignIn();const c=localStorage.getItem('bb_room'+TABK);if(ME&&c&&!RCODE){try{await joinRoom(c)}catch(e){localStorage.removeItem('bb_room'+TABK)}}}renderLobby();renderTeams()}
+// a new match starts the fight on every device; on joining or reloading, the last match is only worked out so it can be rewatched
+function onRoom(){if(ROOM&&ROOM.match&&ROOM.match.id!==lastMatch){const quiet=lastMatch===-1;lastMatch=ROOM.match.id;onMatch(ROOM.match,quiet)}else if(lastMatch===-1)lastMatch=0;renderLobby()}
+function statLine(st){st=st||{};return`<span>1v1 <b>${st.wins||0}–${st.losses||0}</b></span><span>Free-for-all wins <b>${st.ffaWins||0}/${st.ffa||0}</b></span><span>Tournaments won <b>${st.tourWins||0}/${st.tours||0}</b></span>`}
+async function renderMe(){if(!ME)return;const u=await NET.get('users/'+ME.id);$('lbStats').innerHTML=statLine(u&&u.stats)}
+function renderLobby(){const sec=$('lobby');if(!sec)return;
+  $('lbNet').textContent=NETERR||(NET?(NET.kind==='local'?'Test mode: this browser only':''):'Connecting…');
+  $('lbSign').classList.toggle('hide',!NET||!!ME);$('lbMe').classList.toggle('hide',!ME);$('lbNoRoom').classList.toggle('hide',!ME||!!RCODE);$('lbRoom').classList.toggle('hide',!ME||!RCODE||!ROOM);
+  $('lbSaved').classList.toggle('hide',!ME);
+  if(ME){$('lbWho').textContent=ME.name;renderMe()}
+  $('lbMsg').textContent=lbMsgT;
+  if(!ME||!ROOM)return;
+  const R=rulesOf(),host=effHost(),iHost=host===ME.id,ids=mpIds(),sq=squad(),v=teamVal(),me=ROOM.players[ME.id]||{};
+  const onl=ids.filter(isOn),pl=ids.map(id=>{const p=ROOM.players[id],on=isOn(id);return`<div class="lbp${on?'':' off'}"><i style="background:${on?SIDEC[onl.indexOf(id)%6]:'#777'}"></i><span><b>${esc(p.name)}</b>${id===host?'<span class="tagc">host</span>':''}${id===ME.id?'<span class="tagc">you</span>':''}</span>
+    <small>${!on?'offline':p.ready?`✓ ready · ${p.n} bot${p.n>1?'s':''} · $${p.val}`:'building…'}</small></div>`}).join('');
+  const sel=(k,opts,cur)=>`<select data-rule="${k}"${iHost?'':' disabled'}>${opts.map(([v,l])=>`<option value="${v}"${String(v)===String(cur)?' selected':''}>${l}</option>`).join('')}</select>`;
+  const ready=ids.filter(isOn),allReady=ready.length>=2&&ready.every(id=>ROOM.players[id].ready);
+  const res=ROOM.results||{},rk=Object.keys(res).sort((a,b)=>b-a),wins={};for(const k of rk){const w=res[k].order&&res[k].order[0];if(w)wins[w]=(wins[w]||0)+1}
+  const nm=id=>ROOM.players[id]?ROOM.players[id].name:id;
+  const last=rk.length?res[rk[0]]:null;
+  $('lbRoom').innerHTML=`<div class="top2"><h2>Lobby <span class="code">${RCODE}</span></h2><span class="mute">Share the code so others can join · up to 6 players</span><button id="lbLeave" class="ghost">Leave lobby</button></div>
+    <div class="lbgrid">
+      <div><h3>Players (${ids.length}/6)</h3><div class="lbps">${pl}</div></div>
+      <div><h3>Rules${iHost?'':' (host sets these)'}</h3>
+        <label>Mode ${sel('mode',[['ffa','Free-for-all: everyone in one arena'],['tour','Tournament: 1v1 bracket']],R.mode)}</label>
+        <label>Team value limit ${sel('limit',MP_LIMITS.map(x=>[x,'$'+x]),R.limit)}</label>
+        <label>Bots per team ${sel('bots',[1,2,3,4,5].map(x=>[x,x]),R.bots)}</label></div>
+      <div><h3>Your team</h3><div class="lbteam">${sq.length?sq.map(b=>`<span title="${esc(b.name)}">${icon(b,0)}</span>`).join(''):'<span class="mute">No bots in your lineup</span>'}</div>
+        <p class="${v>R.limit||sq.length>R.bots?'over':'mute'}">${sq.length}/${R.bots} bots · $${v} / $${R.limit}</p>
+        <div class="row2b"><button id="lbEdit">Edit team</button><button id="lbReady" class="${me.ready?'':'go'}">${me.ready?'Not ready':'Ready'}</button></div>
+        ${me.ready?'<p class="mute small">Locked in. Changes count after you tap Ready again.</p>':''}</div>
+    </div>
+    <div class="lbstart">${iHost?`<button id="lbStart" class="go"${allReady?'':' disabled'}>Start ${R.mode==='tour'?'tournament':'free-for-all'}</button><span class="mute">${allReady?`${ready.length} players ready`:'Starts when every online player is ready'}</span>`:`<span class="mute">${allReady?'Waiting for the host to start…':'Waiting for everyone to be ready…'}</span>`}
+      ${ROOM.match&&(MPM||TOUR)?'<button id="lbRewatch">Watch last match</button>':''}</div>
+    ${TOUR?tourHTML():''}
+    ${last?`<div class="lbres"><h3>Last match · ${last.kind==='tour'?'tournament':'free-for-all'}</h3><ol>${last.order.map(id=>`<li>${esc(nm(id))}</li>`).join('')}</ol>
+      <h3>Lobby wins</h3><p>${Object.keys(wins).sort((a,b)=>wins[b]-wins[a]).map(id=>`${esc(nm(id))} <b>${wins[id]}</b>`).join(' · ')}</p></div>`:''}`}
+function tourHTML(){const t=TOUR,br=t.br,ns=i=>esc(t.sides[i].name);
+  return`<div class="lbtour"><h3>Tournament bracket</h3>${br.matches.map((x,i)=>`<div class="lbrow"><span><small>${roundName(x.rn)}</small> <b>${ns(x.a)}</b> vs <b>${ns(x.b)}</b>${i<t.seen?` · <span class="win">${ns(x.w)} won</span>`:''}</span><button data-watch="${i}">${i<t.seen?'Watch again':'Watch'}</button></div>`).join('')}
+    ${t.seen>=br.matches.length?`<p>🏆 <b>${ns(br.placing[0])}</b> wins the tournament!</p>`:`<button data-reveal="1" class="ghost">Skip to results</button>`}</div>`}
+$('lbSignBtn').addEventListener('click',async()=>{try{await signIn($('lbName').value,$('lbPin').value);$('lbPin').value='';lbMsg('');renderLobby();renderTeams()}catch(e){lbMsg(typeof e==='string'?e:'Sign in failed. Try again.')}});
+$('lbOut').addEventListener('click',signOut);
+$('lbCreate').addEventListener('click',async()=>{try{await createRoom()}catch(e){lbMsg(typeof e==='string'?e:'Could not make a lobby.')}});
+$('lbJoin').addEventListener('click',async()=>{try{await joinRoom($('lbCode').value);lbMsg('')}catch(e){lbMsg(typeof e==='string'?e:'Could not join.')}});
+$('lbSave').addEventListener('click',()=>saveTeam());
+$('lbTeams').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.load)loadTeam(t.dataset.load);
+  if(t.dataset.del){if(t.dataset.arm){await NET.set(`users/${ME.id}/teams/${t.dataset.del}`,null);renderTeams()}else{t.dataset.arm=1;t.textContent='Tap to delete'}}});
+$('lbRoom').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='lbLeave')leaveRoom();else if(t.id==='lbEdit')show('hangar');else if(t.id==='lbReady')toggleReady();else if(t.id==='lbStart')startMatch();
+  else if(t.id==='lbRewatch'){if(TOUR)watchTour(Math.max(0,TOUR.seen-1));else if(MPM)startBattle('mp')}
+  else if(t.dataset.watch)watchTour(+t.dataset.watch);else if(t.dataset.reveal){TOUR.seen=TOUR.br.matches.length;renderLobby()}});
+$('lbRoom').addEventListener('change',e=>{const t=e.target.closest('select');if(t&&t.dataset.rule)setRules(t.dataset.rule,t.dataset.rule==='mode'?t.value:+t.value)});
+$('mpBack').addEventListener('click',()=>show('lobby'));
+$('mpCareer').addEventListener('click',()=>show('career'));
 renderGarage();
 }
 </script>
