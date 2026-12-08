@@ -38,7 +38,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .mpmode .top{border-bottom-color:var(--blue)}.mpmode .top h1{color:#6fa3ff}.mpmode .modepill{background:var(--blue)}
 .mpmode .tabbar{border-top-color:var(--blue)}.mpmode .tabbar button[aria-current=page]{background:var(--blue);color:#fff}
 .mpmode .tabbar [data-go=lobby]{order:-1}
-body:not(.mpmode) .tabbar [data-go=lobby],.mpmode .tabbar [data-go=career],.mpmode .friend{display:none!important}
+body:not(.mpmode) .tabbar [data-go=lobby],.mpmode .tabbar [data-go=career]{display:none!important}
 </style>
 <header class="top"><div class="in">
   <h1>Bot Brawl <span class="modepill" id="modePill">Career</span></h1>
@@ -52,7 +52,7 @@ body:not(.mpmode) .tabbar [data-go=lobby],.mpmode .tabbar [data-go=career],.mpmo
 .mpstrip{display:none;align-items:center;flex-wrap:wrap;gap:6px 12px;background:#1f2a44;color:#fff;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px}
 .mpstrip span{flex:1;color:#c8d6f5;min-width:200px}.mpstrip button{min-height:36px;border-color:#55585e;background:transparent;color:#fff}.mpstrip #mpBack{background:var(--blue);border-color:var(--blue)}
 .mpmode .mpstrip{display:flex}.fighting .mpstrip{display:none!important}
-.mpmode .top .stats,.mpmode #navFight,.mpmode #luInfo,.mpmode #runBar,.mpmode #scoutH,.mpmode .lineup .meter,.mpmode #gMsg{display:none!important}
+.mpmode .top .stats,.mpmode #navFight,.mpmode #luInfo,.mpmode #runBar,.mpmode #scoutH,.mpmode #gMsg{display:none!important}
 button.ghost{background:transparent;border-color:var(--line);color:inherit}
 #lobby .dark{margin-bottom:14px}
 #lobby h3{font:700 13px Inter,sans-serif;color:#b9b6ae;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
@@ -134,34 +134,15 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 .bot .bb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tg.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .add{border:2px dashed var(--line);border-radius:14px;min-height:150px;background:transparent;color:var(--mute)}
-.friend{margin:12px 0 18px}
-.friend .fgrid{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
-@media(max-width:760px){.friend .fgrid{grid-template-columns:minmax(0,1fr)}}
-.friend label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#b9b6ae;min-width:0}
-.friend label small{font-size:11px}
-.friend .frow{display:flex;gap:6px}
-.friend input{flex:1;min-width:0;font:600 15px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:2px solid #55585e;background:#26282c;color:#fff}
-.friend button{border-color:#55585e;background:transparent;color:#fff;flex:none}
-.friend button.go{background:var(--acc);border-color:var(--acc)}
-.friend .gmsg{color:#ffb08f;margin-top:6px}
 </style>
 <section id="hangar" class="scr">
   <div class="dark lineup">
-    <div class="top2"><h2 id="luTitle">Battle lineup</h2><span class="mute" id="luInfo"></span></div>
+    <div class="top2"><h2 id="luTitle">Battle lineup</h2><span id="mpLimit"></span><span class="mute" id="luInfo"></span></div>
     <div class="runbar hide" id="runBar"></div>
     <div class="meter"><i id="luMeter"></i></div>
     <div id="scoutH"></div>
     <div class="slots" id="lineup"></div>
     <div class="gmsg" id="gMsg"></div>
-  </div>
-  <div class="dark friend">
-    <div class="top2"><h2>Friend fight</h2><span class="mute">Send your team code, paste theirs, and you both watch the same fight. No cash or damage.</span></div>
-    <div class="fgrid">
-      <label class="fname">Your name<input id="frName" maxlength="16" placeholder="Player" autocomplete="off"></label>
-      <label>Your team code <small class="mute" id="frInfo"></small><span class="frow"><input id="frMine" readonly><button id="frShare">Share</button></span></label>
-      <label>Friend's team code<span class="frow"><input id="frTheirs" placeholder="Paste their code here" autocomplete="off" spellcheck="false"><button class="go" id="frGo">Fight</button></span></label>
-    </div>
-    <div class="gmsg" id="frMsg"></div>
   </div>
   <div class="sec-h"><h2 id="rosterTitle">Your bots</h2><span id="rosterInfo"></span></div>
   <div class="roster" id="bench"></div>
@@ -300,6 +281,7 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 </section>
 
 <style>
+#mpLimit{display:none;font-size:14px;color:#c8d6f5}.mpmode #mpLimit{display:inline}#mpLimit b{color:#fff}#mpLimit .over{font-weight:700}
 #lbParts{display:none}.mpmode #lbParts{display:block}.mpmode .partsg{display:none!important}
 #lbParts h3{font:700 13px Inter,sans-serif;color:#b9b6ae;margin:14px 0 8px;text-transform:uppercase;letter-spacing:.04em}
 #lbParts .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
@@ -682,7 +664,7 @@ const TOURN=[['Rust Bucket Lot',600,0,250,1],['Tin Can Yard',690,50,375,1],["Scr
   .map(([n,cap,fee,prize],i)=>({n,cap,fee,prize,t:i+1,size:i<5?'S':i<10?'M':'L',riv:[1,1,2,2,2, 3,4,3,4,4, 4,5,4,5,5][i]}));
 // arena sizes: bigger floors fit bigger teams
 const ARENA={S:{n:'Small',w:400,h:300,max:3},M:{n:'Medium',w:520,h:390,max:4},L:{n:'Large',w:640,h:480,max:5},X:{n:'Huge',w:760,h:570,max:5}};
-const maxBots=()=>ARENA[curT().size].max;
+const maxBots=()=>inMP&&ROOM?rulesOf().bots:ARENA[curT().size].max; // online: the lobby's bots per team
 const UNLOCK={scout:1,brawler:1,tank:3,none:1,light:1,comp:2,heavy:5,mg:1,saw:1,fire:1,cannon:2,nail:3,jack:4,laser:4,repair:4,rocket:6,shield:6,plasma:7,tesla:8,rifle:9};
 const ROUNDS=['Quarterfinal','Semifinal','Final'];
 // rounds per tournament: 1 at the first stop, 2 for stops 2-4, then 3
@@ -760,7 +742,7 @@ function renderGarage(){
     <div class="bb">${b.broken?`<button class="tg" disabled>Repair to field</button>`:`<button class="tg${b.on?' on':''}" data-on="${i}" aria-pressed="${b.on}"${!b.on&&sq.length>=mx?' disabled':''}>${b.on?'✓ In lineup':'Add to lineup'}</button>`}<button data-ed="${i}">Workshop</button>${repairCost(b)?(em&&b.broken?`<button class="rep" data-rep="${i}" data-free="1" style="grid-column:1/-1">Free emergency repair</button>`:`<button class="rep" data-rep="${i}" style="grid-column:1/-1"${S.cash<repairCost(b)?' disabled':''}>Repair · $${repairCost(b)}</button>`):''}</div></article>`).join('')
     +(inMP||S.team.length<8?`<button class="add" id="addBtn">+ Build a new bot${S.team.length?'':' (start here)'}</button>`:'');
   $('scoutH').innerHTML=scoutHTML();renderCareer();renderParts();
-  const nf=$('navFight');nf.textContent=fightLabel();nf.disabled=!canFight();renderFriend();if(inMP)sendPreview();
+  const nf=$('navFight');nf.textContent=fightLabel();nf.disabled=!canFight();if(inMP){sendPreview();renderMpLimit()}
 }
 function renderCareer(){const T=curT(),groups=[['S','Small arena · 3 bots'],['M','Medium arena · 4 bots'],['L','Large arena · 5 bots']];
   $('ladder').innerHTML=groups.map(([sz,h])=>`<div><h3>${h}</h3>`+TOURN.filter(t=>t.size===sz).map(t=>{const done=t.t<S.best||(S.champ&&t.t===TOURN.length),lock=t.t>S.best,cur=t.t===S.best&&!done;
@@ -822,7 +804,7 @@ $('wSel').addEventListener('change',e=>openEd(+e.target.value));
 function show(id){if(id==='garage')id='hangar';if(id!=='editor'&&id!=='battle')draft=null;document.body.classList.toggle('fighting',id==='battle');
   if(id==='lobby')swapSave(true);else if(id==='career')swapSave(false);
   for(const s of['career','hangar','editor','parts','battle','lobby'])$(s).classList.toggle('hide',s!==id);
-  if(id==='lobby')openLobby();if(id==='parts'&&inMP)renderLbParts();
+  if(id==='lobby')openLobby();if(id==='parts'&&inMP)renderLbParts();if(id==='hangar'&&inMP)renderGarage();
   for(const b of document.querySelectorAll('.tabbar [data-go]'))b.toggleAttribute('aria-current',b.dataset.go===id),b.dataset.go===id&&b.setAttribute('aria-current','page');window.scrollTo(0,0)}
 function openEd(i){edI=i;orig=i>=0?S.team[i]:null;draft=orig?{...orig,move:orig.move.map(r=>({...r})),aim:orig.aim.map(r=>({...r})),smove:(orig.smove||DEF_SMOVE()).map(r=>({...r})),saim:(orig.saim||DEF_SAIM()).map(r=>({...r}))}:{up:null,smove:DEF_SMOVE(),saim:DEF_SAIM(),name:'Bot '+(S.team.length+1),c:'scout',a:'none',w:'mg',move:DEF_MOVE(),aim:DEF_AIM()};draft.src=orig?'orig':(have('w','mg')?'mg':'buy');$('wSel').innerHTML=S.team.map((b,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(b.name)}</option>`).join('')+`<option value="-1"${i<0?' selected':''}>+ New bot</option>`;$('eName').value=draft.name;$('eScrap').classList.toggle('hide',!orig);$('eSell').classList.toggle('hide',!orig);renderEd();renderRules();show('editor')}
 const SLOTS=[['c',CH],['a',AR],['w',WP]];
@@ -1039,18 +1021,17 @@ function mk0(b,side,i,n){const c=g(CH,b.c),a=g(AR,b.a),w=pathOf(b).length?clsWea
 function startBattle(mode){mode=typeof mode==='string'?mode:'normal';let TT,sq,en,seed;
   if(mode==='normal'){TT=curT();if(!canFight())return;sq=ready().map(b=>({...JSON.parse(JSON.stringify(b)),_i:S.team.indexOf(b)}));seed=Math.floor(Math.random()*2**31);rs=seed;en=S.run&&S.run.next||enemyTeam(TT,3-nR(TT)+(S.run?S.run.round:0))}
   else if(mode==='mp'){if(!MPM)return;TT={...TOURN[MPM.lay-1],n:MPM.label,size:MPM.size};MPM.TT=TT;sq=JSON.parse(JSON.stringify(MPM.sides[0].team));en=JSON.parse(JSON.stringify(MPM.sides[1].team));seed=MPM.seed}
-  else if(mode==='friend'){if(!FRIEND)return;TT=FRIEND.TT;sq=JSON.parse(JSON.stringify(FRIEND.A));en=JSON.parse(JSON.stringify(FRIEND.B));seed=FRIEND.seed}
-  else{if(!LAST)return;TT=LAST.fr?LAST.fr.TT:LAST.mp?LAST.mp.TT:TOURN[LAST.t-1];if(mode==='rematch'&&S.cash<TT.fee)return;sq=JSON.parse(JSON.stringify(LAST.team));en=JSON.parse(JSON.stringify(LAST.en));seed=mode==='replay'?LAST.seed:Math.floor(Math.random()*2**31)}
+  else{if(!LAST)return;TT=LAST.mp?LAST.mp.TT:TOURN[LAST.t-1];if(mode==='rematch'&&S.cash<TT.fee)return;sq=JSON.parse(JSON.stringify(LAST.team));en=JSON.parse(JSON.stringify(LAST.en));seed=mode==='replay'?LAST.seed:Math.floor(Math.random()*2**31)}
   if(mode==='normal'){if(!S.run){S.cash-=TT.fee;S.run={t:TT.t,round:0}}if(S.run.next!==en)S.run.intel=LASTINTEL;S.run.next=en;save()}
-  if(mode!=='replay')LAST={mp:mode==='mp'?{...MPM}:null,round:S.run&&mode==='normal'?S.run.round:0,t:TT.t,team:JSON.parse(JSON.stringify(sq)),en:JSON.parse(JSON.stringify(en)),seed,fr:mode==='friend'?FRIEND:null};
+  if(mode!=='replay')LAST={mp:mode==='mp'?{...MPM}:null,round:S.run&&mode==='normal'?S.run.round:0,t:TT.t,team:JSON.parse(JSON.stringify(sq)),en:JSON.parse(JSON.stringify(en)),seed};
   NSIDES=2;OUT=[];SCOL=SIDEC;MODE=mode;BT=TT;rs=seed;AW=ARENA[TT.size].w;AH=ARENA[TT.size].h;OBS=makeObs(TT.t);
   $('enName').textContent=`${TT.n} · ${rName(TT,LAST?LAST.round:0)}${mode==='replay'?' · replay':''}`;$('rsBtn').classList.toggle('hide',mode!=='replay');
-  {const fr=LAST&&LAST.fr;document.querySelector('.bbar .vs .b').textContent=fr?fr.names[0]:'Your team';if(fr)$('enName').textContent=fr.names[1]+(mode==='replay'?' · replay':'')}
+  document.querySelector('.bbar .vs .b').textContent='Your team';
   U=[...sq.map((b,i)=>mk(b,0,i,sq.length)),...en.map((b,i)=>mk(b,1,i,en.length))];B=[];FX=[];T=0;LASTD=0;done=false;stepAcc=0;
   if(LAST&&LAST.mp)setupFight(LAST.mp.sides,LAST.seed,LAST.mp.size,LAST.mp.lay);
   $('res').classList.add('hide');show('battle');sizeCv();
   paused=mode!=='replay';if(paused){const ords=b=>{const sm=isSup(b),m=(sm?b.smove||DEF_SMOVE():b.move||DEF_MOVE()),t=(sm?b.saim||DEF_SAIM():b.aim||DEF_AIM());return`${lbl(sm?SMOVE:MOVE,m[m.length-1].d)} · ${lbl(sm?SAIM:AIM,t[t.length-1].d)}`};
-  const chip=(b,o)=>`<div class="chip">${icon(b,o?1:0)}<span>${esc(b.name)}</span><small>${wName(b)}</small><span class="ords">${ords(b)}</span></div>`;$('vsBlue').innerHTML=sq.map(b=>chip(b,0)).join('');$('vsRed').innerHTML=en.map(b=>chip(b,1)).join('');$('vso').querySelector('.team.blue b').textContent=LAST.fr?LAST.fr.names[0]:'Your team';$('vsRedName').innerHTML=LAST.fr?esc(LAST.fr.names[1]):`${rName(TT,LAST.round)} · ${TT.n}`+(!LAST.fr&&S.run&&S.run.intel?`<small style="display:block;font:500 12px Inter,sans-serif;color:#ffd6d3;margin-top:2px">🧠 ${esc(S.run.intel)}</small>`:'')}
+  const chip=(b,o)=>`<div class="chip">${icon(b,o?1:0)}<span>${esc(b.name)}</span><small>${wName(b)}</small><span class="ords">${ords(b)}</span></div>`;$('vsBlue').innerHTML=sq.map(b=>chip(b,0)).join('');$('vsRed').innerHTML=en.map(b=>chip(b,1)).join('');$('vso').querySelector('.team.blue b').textContent='Your team';$('vsRedName').innerHTML=`${rName(TT,LAST.round)} · ${TT.n}`+(S.run&&S.run.intel?`<small style="display:block;font:500 12px Inter,sans-serif;color:#ffd6d3;margin-top:2px">🧠 ${esc(S.run.intel)}</small>`:'')}
   if(LAST.mp){const mp=LAST.mp,two=mp.sides.length===2;document.querySelector('.bbar .vs .b').textContent=two?mp.sides[0].name:mp.label;$('enName').textContent=(two?mp.sides[1].name:`${mp.sides.length} teams`)+(mode==='replay'?' · replay':'');
     if(paused){const ch=(b,s)=>`<div class="chip">${icon(b,s)}<span>${esc(b.name)}</span><small>${wName(b)}</small></div>`;
       if(two){$('vsBlue').innerHTML=mp.sides[0].team.map(b=>ch(b,0)).join('');$('vsRed').innerHTML=mp.sides[1].team.map(b=>ch(b,1)).join('');$('vso').querySelector('.team.blue b').textContent=mp.sides[0].name;$('vsRedName').textContent=`${mp.sides[1].name} · ${mp.label}`}
@@ -1269,15 +1250,11 @@ function finish(){done=true;if(HEADLESS)return;
   const a=pct(0),b=pct(1),win=a>b+.005;
   const T=BT;$('resCash').textContent='';$('resCards').innerHTML='';$('rnBtn').classList.add('hide');$('rmBtn').classList.add('hide');$('rpBtn').classList.toggle('hide',!LAST);
   $('resBtn').textContent=LAST&&LAST.mp?'Back to lobby':'Back to hangar';
-  if(LAST&&LAST.mp){const mp=LAST.mp,rk=ffaRank(),ck=friendCheck(),nm=s=>`<b style="color:${SCOL[s]}">${esc(mp.sides[s].name)}</b>`;$('resWallet').innerHTML='';
+  if(LAST&&LAST.mp){const mp=LAST.mp,rk=ffaRank(),ck=fightCheck(),nm=s=>`<b style="color:${SCOL[s]}">${esc(mp.sides[s].name)}</b>`;$('resWallet').innerHTML='';
     $('resT').textContent=`${mp.sides[rk[0]].name} wins`;
     $('resP').innerHTML=(mp.sides.length>2?rk.map((s,i)=>`${i+1}. ${nm(s)} ${Math.round(sideHp(s)*100)}%`).join(' · '):`${nm(0)} ${Math.round(sideHp(0)*100)}% · ${nm(1)} ${Math.round(sideHp(1)*100)}% HP left`)+`<br><small>Fight check <b style="font-size:1.2em;letter-spacing:.08em">${ck}</b>. It should match on everyone's screen.</small>`;
     if(mp.tour!=null&&TOUR&&TOUR.br.matches[mp.tour+1]){$('rnBtn').textContent='Watch next match';$('rnBtn').classList.remove('hide')}
     setTimeout(()=>$('res').classList.remove('hide'),500);renderLobby();return}
-  if(LAST&&LAST.fr){const fr=LAST.fr,ck=friendCheck();$('resWallet').innerHTML='';$('rmBtn').classList.add('hide');
-    $('resT').textContent=Math.abs(a-b)<=.005?'Draw':`${fr.names[win?0:1].replace(' (you)','')} wins`;
-    $('resP').innerHTML=`${esc(fr.names[0])} ${Math.round(a*100)}% · ${esc(fr.names[1])} ${Math.round(b*100)}% HP left<br><small>Fight check <b style="font-size:1.2em;letter-spacing:.08em">${ck}</b>. It should match on your friend's screen.</small>`;
-    setTimeout(()=>$('res').classList.remove('hide'),500);return}
   if(MODE==='replay'){$('resWallet').innerHTML='';$('resT').textContent='Replay over';$('resP').textContent=Math.abs(a-b)<=.005?'It ended in a draw.':win?'Your team won.':'Your team lost.';setTimeout(()=>$('res').classList.remove('hide'),500);return}
   learn(LAST.team);
   // damage carries over to the real bots
@@ -1372,15 +1349,15 @@ function draw(){
 let loopId=0;
 function loop(id){if(!running||id!==loopId)return;if(!paused)stepAcc+=spd;while(stepAcc>=1){step();stepAcc--}draw();requestAnimationFrame(()=>loop(id))}
 
-// ---- Friend fights: share your lineup as a team code, paste a friend's code, both devices run the same fight ----
-const FR_V='BB1',canShare=typeof navigator!=='undefined'&&!!navigator.share;let FRIEND=null,frMine='';
+// ---- team codes: a lineup packed into a short string. Online lobbies send these; every device rebuilds the teams from them ----
+const FR_V='BB1';
 const b64e=u8=>{let s='';for(const c of u8)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64d=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const pipeTo=async(u8,tr)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(tr)).arrayBuffer());
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 const packR=r=>(r||[]).map(x=>[x.i,x.d]);
 async function teamCode(){const sq=squad();if(!sq.length)return'';
-  const raw=new TextEncoder().encode(JSON.stringify({n:String(S.fname||'').slice(0,16),b:sq.map(b=>[String(b.name).slice(0,20),b.c,b.a,b.w,b.up||0,packR(b.move),packR(b.aim),packR(b.smove),packR(b.saim)])}));
+  const raw=new TextEncoder().encode(JSON.stringify({b:sq.map(b=>[String(b.name).slice(0,20),b.c,b.a,b.w,b.up||0,packR(b.move),packR(b.aim),packR(b.smove),packR(b.saim)])}));
   if(typeof CompressionStream==='function'){try{return FR_V+'z'+b64e(await pipeTo(raw,new CompressionStream('deflate-raw')))}catch(e){}}
   return FR_V+'j'+b64e(raw)}
 async function readCode(code){code=String(code||'').replace(/\s+/g,'');const bad="That doesn't look like a Bot Brawl team code. Ask for it again and paste the whole thing.";
@@ -1393,26 +1370,7 @@ async function readCode(code){code=String(code||'').replace(/\s+/g,'');const bad
     const b={name:String(name||'Bot '+(k+1)).slice(0,20),c,a,w,up:up||null,move:rules(x[5],MOVE,DEF_MOVE),aim:rules(x[6],AIM,DEF_AIM),smove:rules(x[7],SMOVE,DEF_SMOVE),saim:rules(x[8],SAIM,DEF_SAIM)};
     if(wt(b)>g(CH,c).cap)throw `${b.name} in that code is carrying more than its chassis can hold.`;return b});
   return{name:String(d.n||'').slice(0,16),team,code}}
-async function startFriend(){const msg=t=>{$('frMsg').textContent=t};
-  const mine=frMine||await teamCode();if(!mine)return msg('Put at least one bot in your lineup first.');
-  let A,Bt;try{A=await readCode(mine);Bt=await readCode($('frTheirs').value)}catch(e){return msg(typeof e==='string'?e:'Something went wrong reading that code.')}
-  if(A.code===Bt.code)return msg("That's your own code. Paste your friend's code instead.");
-  // both devices must agree on sides, seed and arena without talking, so all of it comes from the two codes, sorted
-  const me=A.code<Bt.code?0:1,P=me?[Bt,A]:[A,Bt],seed=fnv(P[0].code+'|'+P[1].code)&0x7fffffff;
-  const n=Math.max(P[0].team.length,P[1].team.length),size=n<=3?'S':n===4?'M':'L',pool=TOURN.filter(t=>t.size===size),base=pool[seed%pool.length];
-  const nm=i=>(P[i].name||(i?'Red':'Blue'))+(i===me?' (you)':'');
-  FRIEND={seed,me,names:[nm(0),nm(1)],TT:{...base,n:'Friend fight'},A:P[0].team,B:P[1].team};msg('');startBattle('friend')}
-function friendCheck(){return fnv(U.map(u=>u.side+':'+u.hp.toFixed(4)).join('|')+'|'+T).toString(36).toUpperCase().slice(-4).padStart(4,'0')}
-function renderFriend(){if(document.activeElement!==$('frName'))$('frName').value=S.fname||'';
-  teamCode().then(c=>{frMine=c;$('frMine').value=c||'Add bots to your lineup to get a code';$('frShare').disabled=!c;
-    const sq=squad();$('frInfo').textContent=c?`${sq.length} bot${sq.length>1?'s':''} · $${teamVal()} · changes when you edit your lineup`:''}).catch(()=>{})}
-$('frName').addEventListener('input',e=>{S.fname=e.target.value.slice(0,16);save();renderFriend()});
-$('frShare').addEventListener('click',async()=>{if(!frMine)return;const b=$('frShare');
-  if(canShare){try{await navigator.share({text:frMine});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(frMine);b.textContent='Copied ✓'}catch(e){$('frMine').select();b.textContent='Select + copy'}setTimeout(()=>b.textContent=canShare?'Share':'Copy',1800)});
-$('frShare').textContent=canShare?'Share':'Copy';
-$('frGo').addEventListener('click',startFriend);
-$('frMine').addEventListener('focus',e=>e.target.select());
+function fightCheck(){return fnv(U.map(u=>u.side+':'+u.hp.toFixed(4)).join('|')+'|'+T).toString(36).toUpperCase().slice(-4).padStart(4,'0')}
 // ================= Online play: accounts, lobbies, free-for-all and tournaments =================
 // Shared data lives in Firebase Realtime Database (FB_CONFIG below). Add ?net=local to the URL to use this browser's
 // localStorage instead, which lets several tabs play each other for testing. Every device simulates each fight itself
@@ -1541,7 +1499,7 @@ const arenaForFFA=total=>total<=8?'M':total<=15?'L':'X';
 function setupFight(sides,seed,size,lay){NSIDES=sides.length;OUT=[];SCOL=sides.map((sd,i)=>sd.color||SIDEC[i]);rs=seed;AW=ARENA[size].w;AH=ARENA[size].h;OBS=NSIDES>2?ffaObs(lay):makeObs(lay);
   U=sides.flatMap((sd,s)=>sd.team.map((b,i)=>mk(JSON.parse(JSON.stringify(b)),s,i,sd.team.length)));B=[];FX=[];T=0;LASTD=0;done=false}
 function simMatch(sides,seed,size,lay){HEADLESS=true;try{setupFight(sides,seed,size,lay);let n=0;while(!done&&n<20000){step();n++}
-    return{rank:ffaRank(),hp:sides.map((_,s)=>sideHp(s)),check:friendCheck()}}finally{HEADLESS=false;done=true;U=[];B=[];FX=[]}}
+    return{rank:ffaRank(),hp:sides.map((_,s)=>sideHp(s)),check:fightCheck()}}finally{HEADLESS=false;done=true;U=[];B=[];FX=[]}}
 const seedPos=n=>{let p=[0];while(p.length<n){const m=p.length*2;p=p.flatMap(x=>[x,m-1-x])}return p};
 function runBracket(sides,m){let r=m.seed>>>0;const rand=()=>{r=r+0x6D2B79F5|0;let t=Math.imul(r^r>>>15,1|r);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const order=sides.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
@@ -1595,7 +1553,11 @@ const PICS=new Map();
 function picsFor(code,col){if(!code)return'';const k=code+'|'+col;if(PICS.has(k))return PICS.get(k);PICS.set(k,'');
   readCode(code).then(d=>{PICS.set(k,d.team.map(b=>`<span title="${esc(b.name)}">${icon(b,0,col)}</span>`).join(''));renderLobby()}).catch(()=>{});return''}
 let pvSent='';async function sendPreview(){if(!RCODE||!ME||!inMP)return;const c=await teamCode();if(c===pvSent)return;pvSent=c;NET.set(`rooms/${RCODE}/players/${ME.id}/pv`,c||null)}
-function renderLobby(){const sec=$('lobby');if(!sec)return;renderLbParts();sendPreview();
+function renderMpLimit(){const el=$('mpLimit');if(!el||!inMP)return;const sq=squad(),v=teamVal();
+  if(!ME||!ROOM){el.innerHTML=`Not in a lobby yet · lineup value <b>$${v}</b>. Join a lobby to see its limit.`;$('luMeter').style.width='0%';return}
+  const R=rulesOf(),bad=banProblems(sq);el.innerHTML=`Lobby <b>${RCODE}</b> · <b class="${sq.length>R.bots?'over':''}">${sq.length}/${R.bots}</b> bots · value <b class="${v>R.limit?'over':''}">$${v}</b> / $${R.limit}`+(bad.length?` · <b class="over">${bad.length} banned part${bad.length>1?'s':''}</b>`:'');
+  $('luMeter').style.width=Math.min(100,v/R.limit*100)+'%';$('luMeter').classList.toggle('over',v>R.limit)}
+function renderLobby(){const sec=$('lobby');if(!sec)return;renderLbParts();if(inMP&&!$('hangar').classList.contains('hide'))renderGarage();sendPreview();
   $('lbNet').textContent=NETERR||(NET?(NET.kind==='local'?'Test mode: this browser only':''):'Connecting…');
   $('lbSign').classList.toggle('hide',!NET||!!ME);$('lbMe').classList.toggle('hide',!ME);$('lbNoRoom').classList.toggle('hide',!ME||!!RCODE);$('lbRoom').classList.toggle('hide',!ME||!RCODE||!ROOM);
   $('lbSaved').classList.toggle('hide',!ME);
