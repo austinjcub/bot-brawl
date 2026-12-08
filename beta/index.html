@@ -1062,7 +1062,8 @@ const TURN={none:.2,mg:.11,fire:.12,saw:.18,jack:.15,cannon:.05,nail:.1,laser:.0
 const angDiff=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d};
 // pick the safest open spot nearby: far from enemies, off the walls, not through the nearest enemy
 // closing zone: from 50s the safe area shrinks toward the middle
-const zone=()=>{const mm=110*AW/400,m=T<50000?0:Math.min(mm,(T-50000)/35000*mm);return{x0:m,x1:AW-m,y0:m*.75,y1:AH-m*.75}};
+const ZONE_T=50000; // the zone starts closing 50 s into the fight (timer shows 40s)
+const zone=()=>{const mm=110*AW/400,m=T<ZONE_T?0:Math.min(mm,(T-ZONE_T)/35000*mm);return{x0:m,x1:AW-m,y0:m*.75,y1:AH-m*.75}};
 const inZone=(u,z)=>u.x>=z.x0&&u.x<=z.x1&&u.y>=z.y0&&u.y<=z.y1;
 // pick the best open spot to run to: far from walls and foes, and not through an enemy or a pillar
 function escape(u,foes,near){const z=zone();let best=null,bs=-1e9;
@@ -1356,7 +1357,7 @@ function draw(){
     if(f.dbr){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=Math.min(1,f.l/15);ctx.fillStyle=f.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore();ctx.globalAlpha=1;continue}
     if(f.smk){ctx.globalAlpha=.35*f.l/45;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill();ctx.globalAlpha=1;continue}
     ctx.globalAlpha=f.l/30;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill();ctx.globalAlpha=1}
-  ctx.fillStyle=dark?'#eee':'#1b1c1e';{const fk=AW/400;ctx.font=`600 ${10*fk}px Inter,sans-serif`;ctx.textAlign='right';ctx.fillText(Math.max(0,90-Math.floor(T/1000))+'s',AW-14*fk,20*fk);if(T>=25000&&!done){ctx.textAlign='center';ctx.fillStyle='#e53935';ctx.fillText(T<30000?'Zone closes in '+Math.ceil((30000-T)/1000)+'s':'Zone closing',AW/2,20*fk)}}
+  ctx.fillStyle=dark?'#eee':'#1b1c1e';{const fk=AW/400;ctx.font=`600 ${10*fk}px Inter,sans-serif`;ctx.textAlign='right';ctx.fillText(Math.max(0,90-Math.floor(T/1000))+'s',AW-14*fk,20*fk);if(T>=ZONE_T-5000&&!done){ctx.textAlign='center';ctx.fillStyle='#e53935';ctx.fillText(T<ZONE_T?'Zone closes in '+Math.ceil((ZONE_T-T)/1000)+'s':'Zone closing',AW/2,20*fk)}}
 }
 // only one battle loop may run: starting a new fight gives it a new id and any older loop stops
 let loopId=0,lastF=0;const PLAY=.75;
