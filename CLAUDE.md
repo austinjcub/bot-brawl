@@ -69,7 +69,8 @@ The game script is a single `{ ... }` block, so nothing leaks to `window`. In br
 - Adaptive counters (rewritten Dec 2026):
   - `learn(team)` records your lineup "style" after every real fight: each bot's base weapon + its fallback move order (`surround`, `charge`, `kite`, `hold`, `auto`). `S.prof.mix` is a rolling mix, `S.prof.rep` measures how much you repeat yourself.
   - `CTAB` is a counter table built by `node tools/counters.js` with the simulator: per arena size, the win rate of every rival weapon + order set vs every player weapon + order style. **Re-run it after any balance change** (about 5 min).
-  - `enemyTeam()` makes each rival a counter-pick with chance `counterW()` (grows with repetition and tournament level). Counter-picks take the weapon and orders the table rates best vs your mix.
+  - `scoutCounter()` tests ~8 candidate builds against your last lineup (`S.prof.last`) with `quickFight()`, a real headless fight that saves and restores the battle globals (`SIMQ` stops `step()` from calling `finish()`). Candidates: your own most-used build bought with the rivals' bigger per-bot budget, plus the table's top 2 weapons on each chassis with the best armor and upgrades that fit. Time-boxed to ~400 ms (about 0.6 s on a 4x-slowed CPU).
+  - `enemyTeam()` makes each rival the scouted counter with chance `counterW()` (grows with repetition and tournament level); the rest are normal picks.
   - `rivalResult()` (called in `finish()`) remembers counters that lost (`S.prof.fail`) so rivals try something else next time.
   - The `intel` text names your studied style and what the rivals brought.
 - Sim findings (Mk I, Dec 2026): base Fireworks beat almost everything at Medium and Large; nothing in the table beats a Fireworks swarm or Sniper kiters at Large. Melee loses to mid-range swarms. Worth a balance pass.

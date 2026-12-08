@@ -889,7 +889,8 @@ function teamMix(team){const m={},st=team.map(botStyle).filter(Boolean);for(cons
 function learn(team){const c=teamMix(team),o=S.prof&&S.prof.mix?S.prof:{mix:{},rep:0,sup:0,fights:0,fail:{}};
   let same=0;for(const k in c.m)same+=Math.min(c.m[k],o.mix[k]||0);
   const mix={};for(const k of new Set([...Object.keys(o.mix),...Object.keys(c.m)])){const v=(o.mix[k]||0)*.5+(c.m[k]||0)*.5;if(v>.02)mix[k]=v}
-  S.prof={mix,rep:o.fights?o.rep*.5+same*.5:0,sup:o.sup*.5+c.sup*.5,n:c.n,fights:(o.fights||0)+1,fail:o.fail||{}}}
+  S.prof={mix,rep:o.fights?o.rep*.5+same*.5:0,sup:o.sup*.5+c.sup*.5,n:c.n,fights:(o.fights||0)+1,fail:o.fail||{},
+    last:team.map(b=>({name:b.name,c:b.c,a:b.a,w:b.w,up:b.up||null,move:b.move,aim:b.aim,smove:b.smove,saim:b.saim}))}}
 // counters that lost are tried less next time; counters that won are kept
 function rivalResult(en,rivalsWon){const f=S.prof&&S.prof.fail;if(!f)return;for(const k in f){f[k]*=.7;if(f[k]<.05)delete f[k]}
   for(const k of new Set(en.map(b=>b.ck).filter(Boolean)))f[k]=Math.max(0,(f[k]||0)+(rivalsWon?-.5:1))}
@@ -902,26 +903,55 @@ function bestOrd(size,wid){const w=g(WP,wid);let best=null;for(const o of(w.rg?[
 function counterW(r){const p=S.prof;if(!p||!p.mix||p.fights<2)return 0;return Math.min(1,p.rep*1.15)*Math.min(1,.25+r/12)}
 const styleTxt=k=>{const[w,o]=k.split('/');return`${g(WP,w).n} bots ${PTXT[o]}`};
 let LASTINTEL='';
+// quick headless fight for rival scouting: runs the real simulation, then puts the battle state back. Returns rival HP% minus yours.
+let SIMQ=false;
+function quickFight(A,E,TT,seed){const sv={U,B,FX,T,LASTD,done,rs,AW,AH,OBS,BT},cp=x=>JSON.parse(JSON.stringify(x));SIMQ=true;
+  try{rs=seed;AW=ARENA[TT.size].w;AH=ARENA[TT.size].h;OBS=makeObs(TT.t);BT=TT;B=[];FX=[];T=0;LASTD=0;done=false;
+    U=[...A.map((b,i)=>mk({...cp(b),dmg:0},0,i,A.length)),...E.map((b,i)=>mk(cp(b),1,i,E.length))];
+    for(let k=0;!done&&k<6000;k++)step();
+    const p=s=>{const t=U.filter(u=>u.side===s&&!u.decoy);return t.reduce((a,u)=>a+Math.max(0,u.hp)/u.max,0)/(t.length||1)};return p(1)-p(0)}
+  finally{SIMQ=false;({U,B,FX,T,LASTD,done,rs,AW,AH,OBS,BT}=sv)}}
+// rival scouting: try a few counter builds against your last lineup in quick simulated fights and keep the best.
+// Candidates: your own most-used build bought with their bigger per-bot budget, and the counter table's top weapons on each chassis.
+function scoutCounter(T,share,n,r,sup){const P=(S.prof.last||[]).filter(b=>!g(WP,b.w).sup);if(!P.length)return null;
+  const ok=id=>(UNLOCK[id]||1)<=r+1,R=a=>a.map(([i,d])=>({i,d})),fail=S.prof.fail||{};
+  // fit a chassis + weapon (+ upgrade) with the best armor the budget and weight allow, then spend leftovers on deeper upgrades
+  const kit=(c,w,up)=>{if(!ok(c)||!ok(w))return null;while(up&&UPT[CLS[up].t]>r+1)up=CLS[up].p===w?null:CLS[up].p;
+    for(const a of['heavy','comp','light','none']){if(!ok(a))continue;let b={c,a,w,up:up||null};while(b.up&&val(b)>share)b.up=CLS[b.up].p===w?null:CLS[b.up].p;
+      if(wt(b)>g(CH,c).cap||val(b)>share)continue;
+      for(;;){const ks=kids(b.up||w).filter(k=>UPT[CLS[k].t]<=r+1);if(!ks.length)break;const v={...b,up:ks[Math.floor(Math.random()*ks.length)]};if(val(v)>share)break;b=v}return b}return null};
+  const cands=[],cnt={};for(const b of P){const k=b.c+'|'+b.w+'|'+(b.up||'');cnt[k]=(cnt[k]||0)+1}
+  {const [k]=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0],m=P.find(b=>b.c+'|'+b.w+'|'+(b.up||'')===k),b=kit(m.c,m.w,m.up);
+    if(b)cands.push({b,move:m.move||DEF_MOVE(),aim:m.aim||DEF_AIM(),ck:'mirror/'+m.w,o:botStyle(m).split('/')[1]})}
+  const tw=WP.filter(w=>!w.sup&&w.id!=='none'&&ok(w.id)).map(w=>[w.id,bestOrd(T.size,w.id)]).filter(x=>x[1]).sort((a,b)=>b[1][1]-a[1][1]).slice(0,2);
+  for(const[w,[o]]of tw)for(const c of CH){const b=kit(c.id,w,null);if(b)cands.push({b,move:R(RORD[o][0]),aim:R(RORD[o][1]),ck:w+'/'+o,o})}
+  if(!cands.length)return null;
+  const t0=performance.now(),seed=Math.floor(Math.random()*2**31);let fights=0;
+  const team=c=>Array.from({length:n},(_,i)=>({name:'R'+i,...c.b,move:c.move,aim:sup?[{i:'always',d:'support'},...c.aim]:c.aim}));
+  const run=(c,s)=>{c.sc=(c.sc||0)+quickFight(P,team(c),T,s);c.f=(c.f||0)+1;fights++};
+  for(const c of cands){if(fights>=2&&performance.now()-t0>250)break;run(c,seed)}
+  const tried=cands.filter(c=>c.f),rank=()=>tried.sort((x,y)=>(y.sc/y.f-.15*(fail[y.ck]||0))-(x.sc/x.f-.15*(fail[x.ck]||0)));rank();
+  for(const c of tried.slice(0,2))if(performance.now()-t0<400)run(c,seed+7919);rank();return tried[0]}
 function enemyTeam(T,round=2){const r=T.t,L=T.cap*([.8,.9,1][round]+Math.random()*.05),n=T.riv,sz=T.size;
   const cw=counterW(r),sup=cw>.25&&S.prof.sup>=.25;
-  const armS=b=>g(AR,b.a).hp/170,fit0=b=>{const o=cw?bestOrd(sz,b.w):null;return o?o[1]:0};
+  const armS=b=>g(AR,b.a).hp/170;
   const share=L/n,team=[],names=[...ENAMES].sort(()=>Math.random()-.5);
-  for(let i=0;i<n;i++){const fit=ALL.filter(b=>val(b)<=share&&(i>0||!g(WP,b.w).sup)&&[b.c,b.a,b.w].every(id=>(UNLOCK[id]||1)<=r+1));if(!fit.length)break;
-    const best=Math.max(...fit.map(val));let pool=fit.filter(b=>val(b)>=best*.75);
+  const SC=cw>.25?scoutCounter(T,share,n,r,sup):null;
+  for(let i=0;i<n;i++){
     // each rival is a counter-pick with chance cw, so the more you repeat yourself the more of them come prepared
-    const cp=cw>.25&&Math.random()<cw;{const sc=b=>val(b)/best+.35*armS(b)+(cp?2.5*fit0(b):0)+Math.random()*.25;pool=pool.map(b=>[sc(b),b]).sort((x,y)=>y[0]-x[0]).slice(0,cp?2:4).map(x=>x[1])}
+    if(SC&&Math.random()<cw){team.push({...SC.b,name:names[i],move:SC.move.map(x=>({...x})),aim:(sup?[{i:'always',d:'support'},...SC.aim]:SC.aim).map(x=>({...x})),ck:SC.ck});continue}
+    const fit=ALL.filter(b=>val(b)<=share&&(i>0||!g(WP,b.w).sup)&&[b.c,b.a,b.w].every(id=>(UNLOCK[id]||1)<=r+1));if(!fit.length)break;
+    const best=Math.max(...fit.map(val));let pool=fit.filter(b=>val(b)>=best*.75);
+    {const sc=b=>val(b)/best+.35*armS(b)+Math.random()*.25;pool=pool.map(b=>[sc(b),b]).sort((x,y)=>y[0]-x[0]).slice(0,4).map(x=>x[1])}
     const pk={...pool[Math.floor(Math.random()*pool.length)],up:null};
     for(;;){const ks=kids(pk.up||pk.w).filter(k=>UPT[CLS[k].t]<=r+1);if(!ks.length)break;const k=ks[Math.floor(Math.random()*ks.length)];if(val({...pk,up:k})>share)break;pk.up=k}
-    team.push({...pk,name:names[i],...rivalOrders(pk,r,cp?sz:null,sup)})}
-  LASTINTEL='';if(cw>.25){const top=Object.entries(S.prof.mix).sort((a,b)=>b[1]-a[1])[0],cs=team.filter(b=>b.ck);
-    if(top&&cs.length){const ck={};for(const b of cs)ck[b.ck]=(ck[b.ck]||0)+1;const[k]=Object.entries(ck).sort((a,b)=>b[1]-a[1])[0],[w,o]=k.split('/');
-      LASTINTEL=`They studied your ${styleTxt(top[0])}. ${cs.length===team.length?'All of them':cs.length+' of '+team.length} came with ${g(WP,w).n} bots that ${RTXT[o]}`+(sup?'. Your support bots will be targeted first':'')}}
+    team.push({...pk,name:names[i],...rivalOrders(pk,r)})}
+  LASTINTEL='';const cs=team.filter(b=>b.ck);if(SC&&cs.length){const top=Object.entries(S.prof.mix).sort((a,b)=>b[1]-a[1])[0];
+    LASTINTEL=`They studied your ${top?styleTxt(top[0]):'lineup'} and tested counters. ${cs.length===team.length?'All of them':cs.length+' of '+team.length} came as ${g(CH,SC.b.c).n}s with ${wName(SC.b)} that ${RTXT[SC.o]||'fight like you'}`+(sup?'. Your support bots will be targeted first':'')}
   return team}
-function rivalOrders(b,r,size,sup){const w=g(WP,b.w),M=(m,a)=>({move:m.map(([i,d])=>({i,d})),aim:a.map(([i,d])=>({i,d}))});
-  if(w.sup)return{};
-  if(!size){if(r<2)return{move:DEF_MOVE(),aim:DEF_AIM()};const q=PRESETS[Math.floor(Math.random()*PRESETS.length)];return{move:q.m.map(x=>({...x})),aim:q.a.map(x=>({...x}))}}
-  const o=bestOrd(size,b.w);if(!o)return M([['always','auto']],[['always','nearest']]);
-  const[m,a]=RORD[o[0]];return{...M(m,sup?[['always','support'],...a]:a),ck:b.w+'/'+o[0]}}
+function rivalOrders(b,r){if(g(WP,b.w).sup)return{};
+  if(r<2)return{move:DEF_MOVE(),aim:DEF_AIM()};const q=PRESETS[Math.floor(Math.random()*PRESETS.length)];return{move:q.m.map(x=>({...x})),aim:q.a.map(x=>({...x}))}}
+
 // ---------- battle ----------
 // seeded random numbers: the same seed and setup replay a fight exactly
 let rs=1;const rnd=()=>{rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -1182,7 +1212,7 @@ function step(){
   for(const f of FX){f.l--;if(f.dbr){f.x+=f.vx;f.y+=f.vy;f.vx*=.93;f.vy*=.93;f.rot+=.2}else if(!f.b){f.r+=(f.m-f.r)*(f.smk?.05:.2);if(f.smk)f.y-=.35}}FX=FX.filter(f=>f.l>0);
   {const z=zone();if(z.x0>0)for(const u of U)if(u.hp>0&&!inZone(u,z)){u.hp-=.15;if(u.hp<=0){u.hp=0;FX.push({x:u.x,y:u.y,r:4,m:u.r*2.4,l:30,c:'#ff8a3d'})}}}
   const alive=s=>U.filter(u=>u.side===s&&u.hp>0&&!u.decoy).length;
-  if(!alive(0)||!alive(1)||T>=90000)finish();
+  if(!alive(0)||!alive(1)||T>=90000){if(SIMQ)done=true;else finish()}
 }
 function salvage(en,chance){if(Math.random()>chance||!en.length)return null;const e=en[Math.floor(Math.random()*en.length)],r=Math.random();
   if(r<.6&&e.w!=='none'){const k=wKey(e);S.inv.w[k]=have('w',k)+1;return itemName(k)}
