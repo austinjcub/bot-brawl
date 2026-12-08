@@ -1044,7 +1044,7 @@ function startBattle(mode){mode=typeof mode==='string'?mode:'normal';let TT,sq,e
       if(two){$('vsBlue').innerHTML=mp.sides[0].team.map(b=>ch(b,0)).join('');$('vsRed').innerHTML=mp.sides[1].team.map(b=>ch(b,1)).join('');$('vso').querySelector('.team.blue b').textContent=mp.sides[0].name;$('vsRedName').textContent=`${mp.sides[1].name} · ${mp.label}`}
       else{$('vso').querySelector('.team.blue b').textContent=`${mp.label} · ${mp.sides.length} teams`;$('vsBlue').innerHTML=mp.sides.map((sd,s)=>`<div class="mpvs" style="--c:${SCOL[s]}"><b>${esc(sd.name)}</b>${sd.team.map(b=>ch(b,s)).join('')}</div>`).join('');$('vsRed').innerHTML='';$('vsRedName').textContent=''}}
     $('vso').classList.toggle('multi',!two)}else $('vso').classList.remove('multi');
-  $('vso').classList.toggle('hide',!paused);running=true;const id=++loopId;stepAcc=0;requestAnimationFrame(()=>loop(id))}
+  $('vso').classList.toggle('hide',!paused);running=true;const id=++loopId;stepAcc=0;lastF=0;requestAnimationFrame(()=>loop(id))}
 let paused=false;
 $('vsGo').addEventListener('click',()=>{paused=false;$('vso').classList.add('hide')});
 $('vsBack').addEventListener('click',()=>{running=false;paused=false;$('vso').classList.add('hide');renderGarage();show(LAST&&LAST.mp?'lobby':'hangar')});
@@ -1359,9 +1359,11 @@ function draw(){
   ctx.fillStyle=dark?'#eee':'#1b1c1e';{const fk=AW/400;ctx.font=`600 ${10*fk}px Inter,sans-serif`;ctx.textAlign='right';ctx.fillText(Math.max(0,90-Math.floor(T/1000))+'s',AW-14*fk,20*fk);if(T>=25000&&!done){ctx.textAlign='center';ctx.fillStyle='#e53935';ctx.fillText(T<30000?'Zone closes in '+Math.ceil((30000-T)/1000)+'s':'Zone closing',AW/2,20*fk)}}
 }
 // only one battle loop may run: starting a new fight gives it a new id and any older loop stops
-let loopId=0;
+let loopId=0,lastF=0;const PLAY=.75;
 let fpsN=0,fpsT=0;
-function loop(id){if(!running||id!==loopId)return;{const now=performance.now();fpsN++;if(!fpsT)fpsT=now;else if(now-fpsT>=500){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now}}if(!paused)stepAcc+=spd;while(stepAcc>=1){step();stepAcc--}draw();requestAnimationFrame(()=>loop(id))}
+function loop(id){if(!running||id!==loopId)return;{const now=performance.now();fpsN++;if(!fpsT)fpsT=now;else if(now-fpsT>=500){$('fps').textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS';fpsN=0;fpsT=now}}
+  // time-based playback: "1×" plays at PLAY of real time (Austin: fights 25% slower), the same on 60 Hz and 120 Hz screens. The sim itself still uses fixed 16 ms steps
+  {const now=performance.now(),dt=lastF?Math.min(100,now-lastF):16;lastF=now;if(!paused)stepAcc+=dt/16*spd*PLAY}let n=0;while(stepAcc>=1&&n<12){step();stepAcc--;n++}if(stepAcc>=1)stepAcc=0;draw();requestAnimationFrame(()=>loop(id))}
 
 // ---- team codes: a lineup packed into a short string. Online lobbies send these; every device rebuilds the teams from them ----
 const FR_V='BB1';
