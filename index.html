@@ -131,7 +131,8 @@ button.ghost{background:transparent;border-color:var(--line);color:inherit}
 .bot .ped span{font-size:11px;font-weight:700;color:var(--mute)}.bot.in .ped span{color:var(--blue)}
 .bot h3{font-size:16px;display:flex;justify-content:space-between;gap:8px}.bot h3 small{font:400 12px Inter,sans-serif;color:var(--mute)}
 .bot .parts{font-size:12px;color:var(--mute)}
-.bot .bb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.bot .bb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.bot .bb button{padding:4px 4px;font-size:13px;line-height:1.15;min-width:0}
 .bbar .fps{font:12px/1 Inter,sans-serif;color:var(--mute,#9aa0a6);margin-left:10px;font-variant-numeric:tabular-nums}
 .tg.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .add{border:2px dashed var(--line);border-radius:14px;min-height:150px;background:transparent;color:var(--mute)}
@@ -741,7 +742,7 @@ function renderGarage(){
   const em=emergency();
   $('bench').innerHTML=S.team.map((b,i)=>`<article class="bot${b.on?' in':''}${b.broken?' broken':''}"><div class="ped">${icon(b)}<span${b.broken?' style="color:var(--red)"':''}>${b.broken?'DESTROYED':b.on?'IN LINEUP':'BENCH'}</span></div>
     <div style="display:flex;flex-direction:column;gap:5px;min-width:0"><h3>${esc(b.name)}<small>$${val(b)}</small></h3><div class="parts">${g(CH,b.c).n} · ${g(AR,b.a).n} · ${wName(b)}</div><div class="sb"><span>Condition</span><div class="bar"><i style="width:${Math.max(3,cond(b))}%;background:${cc(b)}"></i></div></div>${statBars(b)}<div>${orderTags(b)}</div></div>
-    <div class="bb">${b.broken?`<button class="tg" disabled>Repair to field</button>`:`<button class="tg${b.on?' on':''}" data-on="${i}" aria-pressed="${b.on}"${!b.on&&sq.length>=mx?' disabled':''}>${b.on?'✓ In lineup':'Add to lineup'}</button>`}<button data-ed="${i}">Workshop</button><button data-dup="${i}" title="${inMP?'Make a copy of this bot':`Buy the same parts again and make a copy · $${val(b)}`}"${!inMP&&(S.team.length>=8||S.cash<val(b))?' disabled':''}>Duplicate${inMP?'':` · $${val(b)}`}</button>${repairCost(b)?(em&&b.broken?`<button class="rep" data-rep="${i}" data-free="1" style="grid-column:1/-1">Free emergency repair</button>`:`<button class="rep" data-rep="${i}" style="grid-column:1/-1"${S.cash<repairCost(b)?' disabled':''}>Repair · $${repairCost(b)}</button>`):''}</div></article>`).join('')
+    <div class="bb">${b.broken?`<button class="tg" disabled>Repair to field</button>`:`<button class="tg${b.on?' on':''}" data-on="${i}" aria-pressed="${b.on}"${!b.on&&sq.length>=mx?' disabled':''}>${b.on?'✓ In lineup':'Add to lineup'}</button>`}<button data-ed="${i}">Workshop</button><button data-dup="${i}" title="${inMP?'Make a copy of this bot':`Buy the same parts again and make a copy · $${val(b)}`}"${!inMP&&(S.team.length>=8||S.cash<val(b))?' disabled':''}>Duplicate${inMP?'':`<br>$${val(b)}`}</button>${repairCost(b)?(em&&b.broken?`<button class="rep" data-rep="${i}" data-free="1" style="grid-column:1/-1">Free emergency repair</button>`:`<button class="rep" data-rep="${i}" style="grid-column:1/-1"${S.cash<repairCost(b)?' disabled':''}>Repair · $${repairCost(b)}</button>`):''}</div></article>`).join('')
     +(inMP||S.team.length<8?`<button class="add" id="addBtn">+ Build a new bot${S.team.length?'':' (start here)'}</button>`:'');
   $('scoutH').innerHTML=scoutHTML();renderCareer();renderParts();
   const nf=$('navFight');nf.textContent=fightLabel();nf.disabled=!canFight();if(inMP){sendPreview();renderMpLimit()}
