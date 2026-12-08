@@ -345,6 +345,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button class="fightb" id="navFight">Fight</button>
 </div></nav>
 
+<script src="art/manifest.js"></script>
 <script>
 {
 // Deterministic math: sin, cos, atan2 and hypot built only from + - * / and sqrt, which every browser computes bit-for-bit the same.
@@ -912,17 +913,51 @@ function rivalOrders(b,r,plan){const w=g(WP,b.w),M=(m,a)=>({move:m.map(([i,d])=>
 let rs=1;const rnd=()=>{rs|=0;rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let LAST=null,MODE='normal',BT=null;
 let AW=400,AH=300;const cv=$('cv');let ctx=cv.getContext('2d');
+// ---------- sprite art ----------
+// Optional raster art per part, listed in art/manifest.js (window.BB_ART) or loaded in art/lab.html (localStorage 'botbrawl-art').
+// Every sprite is square, centered on the bot, facing right; its width = SPR_W x the chassis radius. Missing art falls back to the code shapes.
+// Drawing only: nothing here touches the simulation, so fights and replays are unchanged.
+const SPR_W=5,ART={},ARTTINT=new Map();
+{let lab={};try{lab=JSON.parse(localStorage.getItem('botbrawl-art')||'{}')}catch(e){}
+  const man=Object.assign({},window.BB_ART||{},lab),base=window.BB_ART_BASE||'art/';
+  for(const[k,v]of Object.entries(man)){const o=typeof v==='string'?{src:v}:{...v};if(!o.src)continue;const im=new Image();im.onload=()=>{o.ok=1;try{if(!running)renderGarage()}catch(e){}};im.src=/^(data:|https?:|\/)/.test(o.src)?o.src:base+o.src;o.im=im;ART[k]=o}}
+const art=k=>{const o=ART[k];return o&&o.ok?o:null};
+const CLSID=new Map(),clsId=C=>{if(!C)return;if(!CLSID.has(C))CLSID.set(C,Object.keys(CLS).find(k=>CLS[k]===C));return CLSID.get(C)};
+// a sprite with every opaque pixel painted one color (team masks, hit flash, wrecks)
+function tint(o,col){const key=o.src+col;let c=ARTTINT.get(key);if(!c){c=document.createElement('canvas');c.width=o.im.naturalWidth;c.height=o.im.naturalHeight;const x=c.getContext('2d');x.drawImage(o.im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);ARTTINT.set(key,c)}return c}
+function spr(o,r,src){const s=r*SPR_W*(o.scale||1);ctx.drawImage(src||o.im,-s/2,-s/2,s,s)}
+// chassis + armor; returns false when this chassis has no art
+function artBody(u){const ch=art('chassis/'+u.c);if(!ch)return false;const low=u.hp/u.max<.5,team=u.col||(typeof SCOL!=='undefined'&&SCOL[u.side])||(u.side?'#e53935':'#2f7bff');
+  ctx.save();ctx.globalAlpha*=.55;ctx.fillStyle=team;ctx.shadowColor=team;ctx.shadowBlur=u.r*.8;ctx.beginPath();ctx.arc(0,0,u.r*1.05,0,7);ctx.fill();ctx.restore();
+  const layers=[(low&&art('chassis/'+u.c+'-dmg'))||ch];const am=u.a!=='none'&&(art('armor/'+u.a+'-'+u.c)||art('armor/'+u.a));
+  if(u.a!=='none'&&!am)drawArmor(u,false);
+  for(const L of layers)spr(L,u.r);
+  const mask=art('chassis/'+u.c+'-team');if(mask){ctx.save();ctx.globalCompositeOperation='multiply';spr(mask,u.r,tint(mask,team));ctx.restore()}
+  if(am)spr((low&&(art('armor/'+u.a+'-'+u.c+'-dmg')||art('armor/'+u.a+'-dmg')))||am,u.r);
+  if(u.hit){ctx.save();ctx.globalAlpha*=.75;spr(ch,u.r,tint(ch,'#fff'));if(am)spr(am,u.r,tint(am,'#fff'));ctx.restore()}
+  return true}
+// weapon turret, already rotated to u.ang; upgrade art falls back up the tree to the base weapon
+function artWeapon(u){if(u.w.id==='none')return false;let C=u.w.cls,id=clsId(C),o=null;
+  while(id&&!(o=art('weapon/'+id)))id=CLS[id]&&CLS[id].p;
+  o=o||art('weapon/'+u.w.id);if(!o)return false;
+  ctx.save();if(u.w.id==='jack')ctx.translate(Math.max(0,Math.sin(u.spin*2))*5,0);spr(o,u.r);
+  const sp=art('weapon/'+(id||u.w.id)+'-spin')||art('weapon/'+u.w.id+'-spin');
+  if(sp){const k=u.r*SPR_W/(sp.im.naturalWidth||256),at=sp.at||[0,0],ys=u.w.cls&&u.w.cls.blades===2?[-1,1]:[0];
+    for(const s of ys){ctx.save();ctx.translate(at[0]*k,(at[1]+s*(sp.gap||24))*k);ctx.rotate(u.spin);spr(sp,u.r);ctx.restore()}}
+  ctx.restore();return true}
+function artWreck(u){const ch=art('chassis/'+u.c);if(!ch)return false;ctx.rotate(u.body);spr(ch,u.r,tint(ch,'#222'));return true}
 // one bot, drawn at the origin: shared by the arena and the garage icons
 function drawBotBody(u,dark){
     ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(2,u.r*.7,u.r,u.r*.35,0,0,7);ctx.fill();
     ctx.save();ctx.rotate(u.body);
-    drawArmor(u,dark);
+    if(!artBody(u)){drawArmor(u,dark);
     ctx.fillStyle=u.hit?'#fff':u.side?'#e53935':'#2f7bff';poly(u.c,u.r);ctx.fill();
-    drawWear(u);
+    drawWear(u);}
     ctx.restore();
     ctx.rotate(u.ang);
     ctx.fillStyle=dark?'#ddd':'#333';
-    if(u.w.id==='none'){}else if(u.w.id==='saw'){const tb=u.w.cls&&u.w.cls.blades===2;for(const oy of tb?[-6,6]:[0]){ctx.fillRect(0,oy-2,u.r+4,4);ctx.save();ctx.translate(u.r+5,oy);ctx.rotate(u.spin);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=3;ctx.setLineDash([3,2]);ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.stroke();ctx.restore()}}
+    const aw=artWeapon(u);
+    if(aw||u.w.id==='none'){}else if(u.w.id==='saw'){const tb=u.w.cls&&u.w.cls.blades===2;for(const oy of tb?[-6,6]:[0]){ctx.fillRect(0,oy-2,u.r+4,4);ctx.save();ctx.translate(u.r+5,oy);ctx.rotate(u.spin);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=3;ctx.setLineDash([3,2]);ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.stroke();ctx.restore()}}
     else if(u.w.id==='jack'){const L=u.r+4+Math.max(0,Math.sin(u.spin*2))*5;ctx.fillRect(0,-3.5,L,7);ctx.fillRect(L-2,-5,4,10)}
     else if(u.w.id==='tesla'){ctx.fillRect(0,-2,u.r+2,4);ctx.fillStyle='#b388ff';ctx.beginPath();ctx.arc(u.r+4,0,4,0,7);ctx.fill()}
     else if(u.w.cls&&u.w.cls.b){ctx.fillStyle='#8d9196';ctx.strokeStyle='#55595e';ctx.lineWidth=1;for(const[bi,[a,l,w,sd]]of u.w.cls.b.entries()){ctx.save();ctx.rotate(u.bA?u.bA[bi]:a*Math.PI/180);const L=u.r+l*8,W=6*w;ctx.beginPath();
@@ -933,6 +968,7 @@ function drawBotBody(u,dark){
       if(C.refl){ctx.strokeStyle='#29b6f6';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,u.r+6,-.75,.75);ctx.stroke()}
       if(C.spin){ctx.save();ctx.rotate(u.spin*.6);ctx.strokeStyle=dark?'#ddd':'#555';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(0,0,u.r+9+(C.s&&C.s.rch||0)*.5,0,7);ctx.stroke();ctx.restore()}
       if(C.thorns){ctx.fillStyle=dark?'#ccc':'#3a3c42';for(let i=0;i<8;i++){ctx.save();ctx.rotate(i*.785+u.body);ctx.beginPath();ctx.moveTo(u.r+1,-2.5);ctx.lineTo(u.r+6,0);ctx.lineTo(u.r+1,2.5);ctx.fill();ctx.restore()}}}
+    if(aw)return;
     ctx.fillStyle=dark?'#3a3c42':'#2b2c30';ctx.beginPath();ctx.arc(0,0,u.r*.45,0,7);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(u.r*.2,0,2.2,0,7);ctx.fill();
 }
@@ -1244,7 +1280,7 @@ function draw(){
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(-o.r*.22,-o.r*.25,o.r*.3,0,7);ctx.fill();
     ctx.fillStyle='#1b1c1e';for(let k=0;k<6;k++){const a=k*Math.PI/3+.3;ctx.beginPath();ctx.arc(Math.cos(a)*o.r*.55,Math.sin(a)*o.r*.55,1.3,0,7);ctx.fill()}ctx.restore()}
   for(const u of U){if(u.hp<=0&&u.decoy)continue;ctx.globalAlpha=u.hp>0&&u.cloaked?.25:u.decoy?.55:1;ctx.save();ctx.translate(u.x,u.y);
-    if(u.hp<=0){ctx.globalAlpha=.35;ctx.fillStyle='#222';poly(u.c,u.r);ctx.fill();ctx.restore();continue}
+    if(u.hp<=0){ctx.globalAlpha=.35;if(!artWreck(u)){ctx.fillStyle='#222';poly(u.c,u.r);ctx.fill()}ctx.restore();continue}
     drawBotBody(u,dark);
     ctx.restore();
     if(u.stunT>0){ctx.fillStyle='#fff176';for(let i=0;i<3;i++){const a=T*.01+i*2.1;ctx.beginPath();ctx.arc(u.x+Math.cos(a)*(u.r+4),u.y-u.r-4+Math.sin(a)*3,2,0,7);ctx.fill()}}
