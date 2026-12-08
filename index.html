@@ -1397,7 +1397,9 @@ $('frMine').addEventListener('focus',e=>e.target.select());
 // Shared data lives in Firebase Realtime Database (FB_CONFIG below). Add ?net=local to the URL to use this browser's
 // localStorage instead, which lets several tabs play each other for testing. Every device simulates each fight itself
 // from the teams plus a seed, exactly like Friend fight, so only team codes and rules go over the network.
-const FB_CONFIG=null; // paste the web app's firebaseConfig object here
+// Austin's Firebase project. This config is public by design: it ships in every Firebase web app. Access is set by firebase-rules.json.
+const FB_CONFIG={apiKey:"AIzaSyD4Z6mRB5b3LRZLZwv2SxwvuHwj_Gbnins",authDomain:"bot-brawl-9c79b.firebaseapp.com",databaseURL:"https://bot-brawl-9c79b-default-rtdb.firebaseio.com",
+  projectId:"bot-brawl-9c79b",storageBucket:"bot-brawl-9c79b.firebasestorage.app",messagingSenderId:"697333526191",appId:"1:697333526191:web:c6530659b928147d8b6e5a"};
 const MPV=1; // bump when anything that changes fight results ships, so mixed versions can't share a lobby
 // ?p=name gives a tab its own sign-in and garage, so one browser can play itself in ?net=local test mode
 const TABK=(typeof location!=='undefined'&&new URLSearchParams(location.search).get('p'))||'';
