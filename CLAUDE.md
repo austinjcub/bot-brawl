@@ -54,6 +54,7 @@ The game script is a single `{ ... }` block, so nothing leaks to `window`. In br
 - If no damage happens for 5 s, `LASTD` triggers "hunting" to break stalemates.
 - After 50 s a red zone closes in; at 90 s the fight ends on % HP remaining.
 - `DMGK = 0.6` is a global damage multiplier. Healing and lifesteal are scaled the same way.
+- Bot travel speed = chassis `sp` × load/armor factors × `0.66` (in `mk0()`); raised from 0.6 (+10%) in Dec 2026 at Austin's request. The Workshop shows the unscaled number.
 - **Battles are deterministic:** the seeded RNG `rnd()`/`rs` plus the same teams give the exact same fight. This powers replays, and it is the key to multiplayer (below). Drawing code uses `Math.random`; simulation code must only use `rnd()`.
 - `finish()` handles:
   - Bracket rounds: 1 round at stop 1, 2 rounds at stops 2–4, 3 after that.
