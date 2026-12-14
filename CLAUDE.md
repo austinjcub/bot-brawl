@@ -120,7 +120,8 @@ A roguelite run could use salvage-only parts, random events between fights, and 
 - Austin wants a detailed, hand-drawn, flat 2D sci-fi style, like Lucas Stevens' weapon and vehicle sketch sheets: outlined, dense detail, yellow accent, cyan glow.
 - He rejected art drawn in code as looking "made in Microsoft Paint."
 - The plan is a sprite pipeline: image slots per chassis, armor and weapon. The art itself would be made by him, an artist, an asset pack or an AI image tool.
-- Still undecided: camera (angled 3/4 or straight top-down) and whether the style covers the whole game or just the bots.
+- Camera: straight top-down (Austin, Dec 2026). Still undecided: whether the style covers the whole game or just the bots.
+- **Sprite pipeline built** (`art/`): `artBody()`/`artWeapon()`/`artWreck()` in index.html draw layered PNGs listed in `art/manifest.js` (or tried in `art/lab.html`, stored in localStorage `botbrawl-art`), falling back per slot to the code shapes. Slot names, sizes and the fixed AI style prompt are in `art/README.md`. Drawing only; fight checks verified identical with and without art.
 
 ## Testing tips
 - **Balance:** use `tools/sim.js`. Compare before and after over 20+ fights, alternating pillars on and off.

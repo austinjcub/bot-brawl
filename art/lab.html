@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot Brawl art lab</title>
+<style>
+body{font:15px/1.4 Inter,system-ui,sans-serif;margin:0;background:#1f2126;color:#eee}
+header{padding:12px 16px;background:#15161a;display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:2}
+h1{font-size:18px;margin:0 12px 0 0}a,button{font:inherit}
+.btn{background:#f2c200;color:#111;border:0;border-radius:6px;padding:8px 14px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.g{background:#3a3d45;color:#eee}
+main{padding:12px 16px}h2{font-size:15px;margin:18px 0 8px;color:#f2c200}
+.grid{display:flex;flex-wrap:wrap;gap:10px}
+.slot{width:132px;background:#2a2c31;border-radius:8px;padding:8px;text-align:center;font-size:12px}
+.slot canvas{width:116px;height:116px;background:repeating-conic-gradient(#3a3c42 0 25%,#30323a 0 50%) 0/16px 16px;border-radius:4px;display:block;margin:0 auto 6px}
+.slot b{display:block;font-size:12px}.slot small{color:#9aa}
+.slot label{display:inline-block;margin-top:4px;color:#7fd8ff;cursor:pointer}.slot input{display:none}
+.slot .x{color:#ff8a80;cursor:pointer;margin-left:8px}
+p.note{color:#aab;max-width:760px}
+</style></head><body>
+<header><h1>Art lab</h1>
+<a class="btn" href="../index.html">Open game</a>
+<label><input type="checkbox" id="bg" checked> Remove plain background</label>
+<button class="btn g" id="clr">Clear all</button><span id="use"></span></header>
+<main>
+<p class="note">Pick an image for any slot. It is saved in this browser only and shows up in the game at once (Hangar icons and fights). Images should be top-down with the bot facing <b>right</b>, centered, on a plain or transparent background. Chassis should fill about the middle 40% of the picture; see the guide lines.</p>
+<div id="out"></div></main>
+<script>
+const KEY='botbrawl-art';
+const CH=[['scout','Scout'],['brawler','Brawler'],['tank','Tank']];
+const AR=[['light','Light plating'],['comp','Composite'],['heavy','Heavy alloy']];
+const WP=[['mg','Machine gun'],['fire','Fireworks'],['saw','Saw blade'],['jack','Jackhammer'],['cannon','Cannon'],['nail','Nail gun'],['laser','Laser'],['rocket','Rockets'],['plasma','Plasma gun'],['tesla','Tesla coil'],['rifle','Sniper rifle'],['repair','Repair beam'],['shield','Shield projector']];
+const groups=[
+ ['Chassis (body, no armor)',CH.map(([k,n])=>['chassis/'+k,n])],
+ ['Team color masks (optional: white where the team color goes)',CH.map(([k,n])=>['chassis/'+k+'-team',n+' mask'])],
+ ['Armor (plates only, transparent middle is fine)',AR.flatMap(([a,an])=>CH.map(([c,cn])=>['armor/'+a+'-'+c,an+' · '+cn]))],
+ ['Weapons (turret, pivot at the center)',WP.map(([k,n])=>['weapon/'+k,n])],
+ ['Damaged versions (optional, shown below 50% HP)',CH.map(([k,n])=>['chassis/'+k+'-dmg',n+' damaged'])]];
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){alert('Browser storage is full. Remove some images.')}use()};
+const use=()=>{const n=JSON.stringify(store).length;document.getElementById('use').textContent=Object.keys(store).length+' images, '+Math.round(n/1024)+' KB of ~5000 KB'};
+function guide(x,k){const s=232;x.strokeStyle='rgba(242,194,0,.35)';x.setLineDash([4,4]);x.beginPath();x.arc(s/2,s/2,s*.2,0,7);x.stroke();x.beginPath();x.moveTo(s/2,s/2);x.lineTo(s-6,s/2);x.stroke();x.setLineDash([])}
+function paint(cv,key){const x=cv.getContext('2d');x.clearRect(0,0,232,232);const v=store[key];if(v){const im=new Image();im.onload=()=>{x.drawImage(im,0,0,232,232);guide(x)};im.src=v.src||v}else guide(x)}
+// fit into 256x256, then optionally clear the background color flood-filled from the corners
+function load(file,key,cv){const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  const sc=Math.min(256/im.width,256/im.height);x.drawImage(im,(256-im.width*sc)/2,(256-im.height*sc)/2,im.width*sc,im.height*sc);
+  if(document.getElementById('bg').checked)clearBg(x);
+  store[key]=c.toDataURL('image/png');save();paint(cv,key);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(file)}
+function clearBg(x){const d=x.getImageData(0,0,256,256),p=d.data,seen=new Uint8Array(256*256),st=[0,255,256*255,256*256-1];
+  const c0=[p[0],p[1],p[2]];if(p[3]<10)return;const near=i=>p[i*4+3]>0&&Math.abs(p[i*4]-c0[0])+Math.abs(p[i*4+1]-c0[1])+Math.abs(p[i*4+2]-c0[2])<60;
+  while(st.length){const i=st.pop();if(seen[i]||!near(i))continue;seen[i]=1;p[i*4+3]=0;const xx=i%256,yy=i>>8;if(xx)st.push(i-1);if(xx<255)st.push(i+1);if(yy)st.push(i-256);if(yy<255)st.push(i+256)}
+  x.putImageData(d,0,0)}
+const out=document.getElementById('out');
+for(const[t,slots]of groups){const h=document.createElement('h2');h.textContent=t;out.append(h);const g=document.createElement('div');g.className='grid';out.append(g);
+  for(const[key,name]of slots){const d=document.createElement('div');d.className='slot';d.innerHTML=`<canvas width="232" height="232"></canvas><b>${name}</b><small>${key}</small><br><label>Pick image<input type="file" accept="image/*"></label><span class="x">Remove</span>`;
+    const cv=d.querySelector('canvas');paint(cv,key);d.querySelector('input').onchange=e=>{if(e.target.files[0])load(e.target.files[0],key,cv)};
+    d.querySelector('.x').onclick=()=>{delete store[key];save();paint(cv,key)};g.append(d)}}
+document.getElementById('clr').onclick=()=>{if(confirm('Remove every image from the art lab?')){store={};save();document.querySelectorAll('.slot canvas').forEach((c,i)=>paint(c,c.parentNode.querySelector('small').textContent))}};
+use();
+</script></body></html>
