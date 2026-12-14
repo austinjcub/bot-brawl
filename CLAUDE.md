@@ -98,7 +98,7 @@ The game script is a single `{ ... }` block, so nothing leaks to `window`. In br
 ## Multiplayer plan (agreed direction)
 Because fights are deterministic, players never need to stream a battle. They swap **team data plus a seed**, and each device simulates the identical fight locally.
 1. **Team codes** — `teamCode()` packs a lineup (name, parts, upgrade, all four order lists) as JSON, deflate-raw, base64url, prefixed `BB1z` (or `BB1j` uncompressed). `readCode()` validates part ids, order ids and carry weight. Online lobbies send these. (The original Hangar "Friend fight" panel was removed in Dec 2026 at Austin's request; lobbies replace it.) `fightCheck()` hashes final HPs into the 4-character check shown on online results. Bump `FR_V` if the code format changes.
-2. **Online lobbies** — built on branch `multiplayer-lobby` (Dec 2026). "Online" tab.
+2. **Online lobbies** — live on `main` since 14 Dec 2026 (Austin: "push all updates and test versions to the main page"). "Online" tab.
    - Backend: Firebase Realtime Database (Austin's free project). Paste the web config into `FB_CONFIG`; paste `firebase-rules.json` into the console's Rules tab. The SDK is vendored in `vendor/firebase/` (v13.4.0, import path rewritten to local), loaded only when opening Online.
    - `?net=local` swaps in `localNet()` (localStorage + Web Locks) so tabs in one browser can play each other; add `&p=Name` per tab for separate sign-in and garage. Cross-tab localStorage can still drop a concurrent write now and then, so stat counts in this mode are approximate.
    - Accounts: `users/{id}` = {name, pin (SHA-256 of id+PIN), stats, teams, seen}. Deliberately not secure (Austin asked for "nothing too secure").
@@ -113,7 +113,7 @@ Because fights are deterministic, players never need to stream a battle. They sw
    - Team colours: players pick from `TEAMC` (10); `players/{id}/col`. Fights use `SCOL` (per-side colours). Lobby shows each player's bots from their ready code or live preview (`pv`).
    - Online hangar: unlimited bots, lineup max = lobby bots per team, header shows lobby value limit + meter (`renderMpLimit`).
    - Persistent online hangar: `users/{id}/hangar` = {at, data: JSON string of {team, inv}}. `save()` calls `onSave` → `pushHangar()` (debounced 0.8 s, sets `S.hAt`, `S.hOwner`). `pullHangar()` runs at sign-in and on entering Online; the newer copy wins. Sign-out clears the online hangar on that device. Saves that aren't edits (mode swaps) run with `hQuiet` so they don't bump `hAt`.
-   - Test page: `/beta/` on main is a copy of this branch with career key `botbrawl1beta`. Update it with `git show multiplayer-lobby:index.html | sed "s/'botbrawl1'/'botbrawl1beta'/g" > beta/index.html` on main.
+   - `/beta/` is an old frozen test copy (career key `botbrawl1beta`), no longer updated. Work on main (or a branch + PR) now.
 3. **True offline LAN hosting** needs a native or desktop wrapper (browsers can't listen on ports). Defer it.
 
 Things to verify before multiplayer:
