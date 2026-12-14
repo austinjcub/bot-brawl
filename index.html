@@ -646,7 +646,9 @@ const have=(k,id)=>S.inv[k][id]||0;
 // shapes shared by svg icons and canvas
 function pts(c,r){const n=c==='scout'?3:c==='brawler'?4:6,off=c==='brawler'?Math.PI/4:c==='scout'?0:Math.PI/6;return Array.from({length:n},(_,i)=>{const a=off+i*2*Math.PI/n;return[Math.cos(a)*r,Math.sin(a)*r]})}
 const isDark=()=>document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);
-function icon(b,side=0){const cvs=document.createElement('canvas');cvs.width=cvs.height=144;const c2=cvs.getContext('2d'),C=g(CH,b.c),w=pathOf(b).length?clsWeapon(b):g(WP,b.w);
+// opened as a local file, art taints the canvas: fall back to the code shapes for icons
+function icon(b,side=0){try{return icon0(b,side)}catch(e){NOART=1;try{return icon0(b,side)}finally{NOART=0}}}
+function icon0(b,side){const cvs=document.createElement('canvas');cvs.width=cvs.height=144;const c2=cvs.getContext('2d'),C=g(CH,b.c),w=pathOf(b).length?clsWeapon(b):g(WP,b.w);
   const u={c:b.c,a:b.a,w,r:C.r,hp:1,max:1,body:0,ang:0,spin:.6,hit:0,seed:7,side,lostN:0},sc=66/(C.r+17),sv=ctx;
   c2.translate(66,72);c2.scale(sc,sc);ctx=c2;try{drawBotBody(u,isDark())}finally{ctx=sv}
   return`<img src="${cvs.toDataURL()}" alt="" width="64" height="64">`}
@@ -921,14 +923,14 @@ const SPR_W=5,ART={},ARTTINT=new Map();
 {let lab={};try{lab=JSON.parse(localStorage.getItem('botbrawl-art')||'{}')}catch(e){}
   const man=Object.assign({},window.BB_ART||{},lab),base=window.BB_ART_BASE||'art/';
   for(const[k,v]of Object.entries(man)){const o=typeof v==='string'?{src:v}:{...v};if(!o.src)continue;const im=new Image();im.onload=()=>{o.ok=1;try{if(!running)renderGarage()}catch(e){}};im.src=/^(data:|https?:|\/)/.test(o.src)?o.src:base+o.src;o.im=im;ART[k]=o}}
-const art=k=>{const o=ART[k];return o&&o.ok?o:null};
+let NOART=0;const art=k=>{const o=!NOART&&ART[k];return o&&o.ok?o:null};
 const CLSID=new Map(),clsId=C=>{if(!C)return;if(!CLSID.has(C))CLSID.set(C,Object.keys(CLS).find(k=>CLS[k]===C));return CLSID.get(C)};
 // a sprite with every opaque pixel painted one color (team masks, hit flash, wrecks)
 function tint(o,col){const key=o.src+col;let c=ARTTINT.get(key);if(!c){c=document.createElement('canvas');c.width=o.im.naturalWidth;c.height=o.im.naturalHeight;const x=c.getContext('2d');x.drawImage(o.im,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);ARTTINT.set(key,c)}return c}
 function spr(o,r,src){const s=r*SPR_W*(o.scale||1);ctx.drawImage(src||o.im,-s/2,-s/2,s,s)}
 // chassis + armor; returns false when this chassis has no art
 function artBody(u){const ch=art('chassis/'+u.c);if(!ch)return false;const low=u.hp/u.max<.5,team=u.col||(typeof SCOL!=='undefined'&&SCOL[u.side])||(u.side?'#e53935':'#2f7bff');
-  ctx.save();ctx.globalAlpha*=.55;ctx.fillStyle=team;ctx.shadowColor=team;ctx.shadowBlur=u.r*.8;ctx.beginPath();ctx.arc(0,0,u.r*1.05,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.globalAlpha*=.5;ctx.fillStyle=team;ctx.shadowColor=team;ctx.shadowBlur=u.r*.9;ctx.beginPath();ctx.arc(0,0,u.r*(u.a==='none'?1.1:1.5),0,7);ctx.fill();ctx.restore();
   const layers=[(low&&art('chassis/'+u.c+'-dmg'))||ch];const am=u.a!=='none'&&(art('armor/'+u.a+'-'+u.c)||art('armor/'+u.a));
   if(u.a!=='none'&&!am)drawArmor(u,false);
   for(const L of layers)spr(L,u.r);
