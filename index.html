@@ -698,7 +698,8 @@ const emergency=()=>!S.team.some(b=>!b.broken)&&S.team.length&&S.cash<Math.min(.
 function repBot(b){b.dmg=0;if(b.broken&&b.wasOn&&squad().length<maxBots())b.on=true;b.broken=false;delete b.wasOn}
 function repair(i,free){const b=S.team[i],c=repairCost(b);if(!c||(!free&&S.cash<c))return;if(!free)S.cash-=c;repBot(b);save();renderGarage()}
 const squad=()=>S.team.filter(b=>b.on),teamVal=()=>squad().reduce((s,b)=>s+val(b),0);
-const have=(k,id)=>S.inv[k][id]||0;
+const have=(k,id)=>inMP?0:S.inv[k][id]||0; // online has no parts storage: every part is always available
+const stash=(k,id)=>{if(!inMP)S.inv[k][id]=have(k,id)+1};
 
 // shapes shared by svg icons and canvas
 function pts(c,r){const n=c==='scout'?3:c==='brawler'?4:6,off=c==='brawler'?Math.PI/4:c==='scout'?0:Math.PI/6;return Array.from({length:n},(_,i)=>{const a=off+i*2*Math.PI/n;return[Math.cos(a)*r,Math.sin(a)*r]})}
@@ -829,7 +830,7 @@ function cost(){let c=upDelta()+wCost();for(const[k,arr]of SLOTS){if(k==='w')con
 const onTeam=()=>orig?orig.on:squad().length<maxBots();
 const teamWith=d=>squad().filter(b=>b!==orig).reduce((s,b)=>s+val(b),0)+(onTeam()?val(d):0);
 function opt(arr,k,sub){const L=capL();return arr.map(o=>{const tb={...draft,[k]:o.id},heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
-  const tag=draft[k]===o.id?'':`<span class="dv${ol?' ol':''}">${dv>0?'+':dv<0?'−':'±'}$${Math.abs(dv)} value${ol?' · over limit':''}</span>`;if(mpBan(o.id)&&draft[k]!==o.id)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>not allowed in this lobby</small></button></div>`;const n=have(k,o.id),lock=!isOpen(o.id)&&!n&&!(orig&&orig[k]===o.id);if(lock)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>locked · unlocks at ${arenaFor(o.id)}</small></button></div>`;return`<div class="ow"><button class="opt${draft[k]===o.id?' on':''}${heavy?' bad':''}" data-k="${k}" data-v="${o.id}">${o.n} <small>${o.id==='none'?(orig&&orig[k]!=='none'?'free · unequip to storage':'free'):orig&&orig[k]===o.id?'fitted':have(k,o.id)?'in storage ×'+have(k,o.id):'buy $'+o.p} · ${sub(o)}${heavy?' · too heavy':''}</small>${tag}</button>${n&&o.id!=='none'?`<button class="sl" data-sk="${k}" data-sv="${o.id}">Sell 1 spare ${o.n} · $${Math.floor(o.p/2)}</button>`:''}</div>`}).join('')}
+  const tag=draft[k]===o.id?'':`<span class="dv${ol?' ol':''}">${dv>0?'+':dv<0?'−':'±'}$${Math.abs(dv)} value${ol?' · over limit':''}</span>`;if(mpBan(o.id)&&draft[k]!==o.id)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>not allowed in this lobby</small></button></div>`;const n=have(k,o.id),lock=!isOpen(o.id)&&!n&&!(orig&&orig[k]===o.id);if(lock)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>locked · unlocks at ${arenaFor(o.id)}</small></button></div>`;return`<div class="ow"><button class="opt${draft[k]===o.id?' on':''}${heavy?' bad':''}" data-k="${k}" data-v="${o.id}">${o.n} <small>${o.id==='none'?(orig&&orig[k]!=='none'&&!inMP?'free · unequip to storage':'free'):orig&&orig[k]===o.id?'fitted':have(k,o.id)?'in storage ×'+have(k,o.id):inMP?'$'+o.p+' value':'buy $'+o.p} · ${sub(o)}${heavy?' · too heavy':''}</small>${tag}</button>${n&&o.id!=='none'?`<button class="sl" data-sk="${k}" data-sv="${o.id}">Sell 1 spare ${o.n} · $${Math.floor(o.p/2)}</button>`:''}</div>`}).join('')}
 function wOpts(){const L=capL(),own=[],shop=[],lock=[];
   const chip=(t,c='')=>`<span class="chip ${c}">${t}</span>`;
   const mkRow=(tb,label,sub,on,data,spare,ch,cls='')=>{const heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
@@ -837,17 +838,17 @@ function wOpts(){const L=capL(),own=[],shop=[],lock=[];
     return`<div class="ow"><button class="opt${on?' on':''}${heavy?' bad':''}${cls}" data-wsel="${data}">${ch||''}<span>${label}</span><small>${sub}${heavy?' · too heavy':''}</small>${tag}</button>${spare||''}</div>`};
   const sell=(id,n,pr)=>`<button class="sl" data-sk="w" data-sv="${id}">Sell 1 spare ${n} · $${Math.floor(pr/2)}</button>`;
   if(orig&&orig.w!=='none'){const tb={...draft,w:orig.w,up:orig.up};own.push(mkRow(tb,itemName(wKey(orig)),'already fitted',draft.src==='orig','orig','',chip('ON THIS BOT','fit'),' own'))}
-  for(const id of Object.keys(S.inv.w).filter(id=>CLS[id]&&S.inv.w[id]>0)){const tb={...draft,...keyBot(id)};
+  for(const id of inMP?[]:Object.keys(S.inv.w).filter(id=>CLS[id]&&S.inv.w[id]>0)){const tb={...draft,...keyBot(id)};
     own.push(mkRow(tb,itemName(id),`Mk ${MK[CLS[id].t]} ${g(WP,rootOf(id)).n} upgrade · ${cDesc(CLS[id],rootOf(id))}`,draft.src===id,`inv:${id}`,sell(id,CLS[id].n,itemPrice('w',id)),chip(`OWNED ×${S.inv.w[id]} · FREE`),' own'))}
   for(const o of WP){if(o.id==='none')continue;const n=have('w',o.id);
     if(mpBan(o.id)){lock.push(`<div class="ow"><button class="opt bad" disabled><span>${o.n}</span><small>not allowed in this lobby</small></button></div>`);continue}
     if(!isOpen(o.id)&&!n){lock.push(`<div class="ow"><button class="opt bad" disabled><span>${o.n}</span><small>unlocks at ${arenaFor(o.id)}</small></button></div>`);continue}
     const tb={...draft,w:o.id,up:null},on=(draft.src===o.id||draft.src==='buy')&&draft.w===o.id&&draft.src!=='orig';
     if(n)own.push(mkRow(tb,o.n,wDesc(o),on,`base:${o.id}`,sell(o.id,o.n,o.p),chip(`OWNED ×${n} · FREE`),' own'));
-    else shop.push(mkRow(tb,o.n,wDesc(o),on,`base:${o.id}`,'',chip(`BUY $${o.p}`,'buy')))}
-  {const o=g(WP,'none'),tb={...draft,w:'none',up:null};own.push(mkRow(tb,'No weapon',orig&&orig.w!=='none'?'fitted weapon goes to storage · can only ram':'can only ram',draft.src==='none'&&draft.w==='none',`base:none`,'',chip('FREE','fit')))}
+    else shop.push(mkRow(tb,o.n,wDesc(o),on,`base:${o.id}`,'',chip(inMP?`$${o.p} value`:`BUY $${o.p}`,'buy')))}
+  {const o=g(WP,'none'),tb={...draft,w:'none',up:null};own.push(mkRow(tb,'No weapon',orig&&orig.w!=='none'&&!inMP?'fitted weapon goes to storage · can only ram':'can only ram',draft.src==='none'&&draft.w==='none',`base:none`,'',chip('FREE','fit')))}
   const H=t=>`<div class="opth">${t}</div>`;
-  return H('Your weapons')+own.join('')+(shop.length?H('Shop'):'')+shop.join('')+(lock.length?H('Locked'):'')+lock.join('')}
+  return H(inMP?'Weapons':'Your weapons')+own.join('')+(shop.length&&!inMP?H('Shop'):'')+shop.join('')+(lock.length?H('Locked'):'')+lock.join('')}
 function tSvg(C,col){const key=Object.keys(CLS).find(x=>CLS[x]===C);if(!C.b&&!C.m){const k=rootOf(key),r=11,cc=k==='tesla'?'#b388ff':k==='repair'?'#3ccf6e':'#29b6f6';
     const nb=C.beams||1,arcs=C.aura?`<circle r="${r+9}" fill="none" stroke="${cc}" stroke-width="2.5" stroke-dasharray="${C.aura?'5 3':''}"/>`:k==='tesla'?Array.from({length:Math.max(1,C.forks||1)},(_,i)=>`<path d="M ${r} 0 l6 -4 l4 6 l6 -4" transform="rotate(${(i-((C.forks||1)-1)/2)*30})" fill="none" stroke="${cc}" stroke-width="2"/>`).join(''):Array.from({length:nb},(_,i)=>`<path d="M ${r+4} -7 A 9 9 0 0 1 ${r+4} 7" transform="rotate(${(i-(nb-1)/2)*40})" fill="none" stroke="${cc}" stroke-width="3"/>`).join('');
     return`<svg viewBox="-32 -32 64 64">${arcs}<circle r="${r}" fill="${col||'#2f7bff'}" stroke="#1f5bc0"/>${k==='tesla'?`<circle cx="${r+3}" r="3.5" fill="${cc}"/>`:''}${C.chains>3?`<path d="M -6 -18 l4 4 l-3 2 l4 4" stroke="${cc}" fill="none" stroke-width="1.6"/>`:''}</svg>`}
@@ -883,7 +884,7 @@ function renderEd(){renderUp();$('scoutW').innerHTML=scoutHTML();$('upNone').cla
   $('eSpec').innerHTML=`<div>Health<b>${c.hp+a.hp}</b></div><div>Speed<b>${(c.sp*(1-.35*load/c.cap)*(1-(a.slow||0))).toFixed(1)}</b></div><div>Load<b class="${load>c.cap?'over':''}">${load} / ${c.cap}</b></div><div>${w.sup==='heal'?'Heal/sec':w.sup?'Ally shield':'Damage/sec'}<b>${w.sup==='heal'?Math.round(w.d*1000/w.cd):w.sup?'−'+w.d+'%':pathOf(draft).length?cDesc(CLS[draft.up],draft.w).split(' ')[0]:wdps(w)}</b></div><div>${k<0?'Refund':'Cost'}<b class="${k>S.cash?'over':''}">$${Math.abs(k)}</b></div>`;
   {const L=capL(),tv=teamWith(draft),diff=L-tv,TT=curT(),after=S.cash-k,short=k>0&&after<TT.fee;
    $('eBud').innerHTML=`<span>This bot <b>$${val(draft)}</b></span>`+(onTeam()?L>=1e9?`<span>Battle team <b>$${tv}</b></span><span class="mute">Join a lobby to see its value limit</span>`:`<span>Battle team <b class="${diff<0?'over':''}">$${tv} / $${L}</b></span><span class="${diff<0?'over':'ok'}">${diff<0?`$${-diff} over the limit`:`$${diff} to spare`}</span>`:'<span>On the bench, so it doesn\'t count toward the limit</span>')
-    +(k?`<span style="margin-top:4px">Cash <b>$${S.cash}</b> → <b class="${short?'over':''}">$${after}</b> after saving</span>`:'')+(short?`<span class="over">Leaves too little for ${TT.n}'s $${TT.fee} entry fee</span>`:'')}
+    +(k&&!inMP?`<span style="margin-top:4px">Cash <b>$${S.cash}</b> → <b class="${short?'over':''}">$${after}</b> after saving</span>`:'')+(short?`<span class="over">Leaves too little for ${TT.n}'s $${TT.fee} entry fee</span>`:'')}
   saveArm=false;$('eSave').textContent='Save';
   const msg=load>c.cap?'Too heavy for this chassis. Pick lighter parts or a bigger chassis.':k>S.cash?`You need $${k-S.cash} more.`:'';
   $('eMsg').textContent=msg;$('eSave').disabled=!!msg;
@@ -917,11 +918,11 @@ $('eName').addEventListener('input',e=>{draft.name=e.target.value.trim()||'Bot'}
 let saveArm=false;
 $('eSave').addEventListener('click',()=>{if(cost()>S.cash)return;
   {const k=cost(),T=curT();if(k>0&&S.cash-k<T.fee&&!saveArm){saveArm=true;$('eSave').textContent=`Tap again · leaves $${S.cash-k}`;return}}
-  if(orig&&draft.src!=='orig'&&orig.w!=='none'){const k=wKey(orig);S.inv.w[k]=have('w',k)+1}
+  if(orig&&draft.src!=='orig'&&orig.w!=='none')stash('w',wKey(orig));
   if(draft.src==='buy')S.cash-=g(WP,draft.w).p;else if(draft.src!=='orig'&&draft.src!=='none'&&have('w',draft.src))S.inv.w[draft.src]--;
   S.cash-=upDelta();if(!pathOf(draft).length)draft.up=null;delete draft.src;
   for(const[k,arr]of SLOTS){if(k==='w')continue;const was=orig?orig[k]:null,now=draft[k];if(now===was)continue;
-    if(was&&was!=='none')S.inv[k][was]=have(k,was)+1;
+    if(was&&was!=='none')stash(k,was);
     if(now!=='none'){if(have(k,now))S.inv[k][now]--;else S.cash-=g(arr,now).p}}
   if(orig)S.team[edI]=draft;else{draft.on=squad().length<maxBots();S.team.push(draft)}save();renderGarage();show('garage')});
 $('eCancel').addEventListener('click',()=>show('garage'));
@@ -930,8 +931,8 @@ $('eSell').addEventListener('click',()=>{const v=Math.max(0,Math.floor(val(orig)
   if(!sellArm){sellArm=true;$('eSell').textContent=`Tap again: sell for $${v}`;setTimeout(()=>{sellArm=false;$('eSell').textContent='Sell bot'},3000);return}
   sellArm=false;$('eSell').textContent='Sell bot';S.cash+=v;S.team.splice(edI,1);save();renderGarage();show('garage')});
 let scrapArm=false;
-$('eScrap').addEventListener('click',()=>{if(orig&&repairCost(orig)){$('eMsg').textContent=`Repair this bot first ($${repairCost(orig)}) before taking it apart.`;return}if(!scrapArm){scrapArm=true;$('eScrap').textContent='Tap again: parts and upgraded weapon go to storage';setTimeout(()=>{scrapArm=false;$('eScrap').textContent='Dismantle bot'},3000);return}
-  scrapArm=false;$('eScrap').textContent='Dismantle bot';for(const[k]of SLOTS){if(orig[k]==='none')continue;const id=k==='w'?wKey(orig):orig[k];S.inv[k][id]=have(k,id)+1}S.team.splice(edI,1);save();renderGarage();show('garage')});
+$('eScrap').addEventListener('click',()=>{if(orig&&repairCost(orig)){$('eMsg').textContent=`Repair this bot first ($${repairCost(orig)}) before taking it apart.`;return}if(!scrapArm){scrapArm=true;$('eScrap').textContent=inMP?'Tap again to delete this bot':'Tap again: parts and upgraded weapon go to storage';setTimeout(()=>{scrapArm=false;$('eScrap').textContent='Dismantle bot'},3000);return}
+  scrapArm=false;$('eScrap').textContent='Dismantle bot';for(const[k]of SLOTS){if(orig[k]==='none')continue;stash(k,k==='w'?wKey(orig):orig[k])}S.team.splice(edI,1);save();renderGarage();show('garage')});
 
 // ---------- enemies ----------
 const ALL=[];for(const c of CH)for(const a of AR)for(const w of WP.filter(x=>x.id!=='none')){const b={c:c.id,a:a.id,w:w.id};if(wt(b)<=c.cap)ALL.push(b)}
@@ -1549,7 +1550,7 @@ function signOut(){leaveRoom();clearTimeout(hTimer);ME=null;localStorage.removeI
 // ---- persistent online hangar: users/{id}/hangar = {at, data: JSON of {team, inv}}. Stored as a string so Firebase keeps it exactly ----
 let hTimer=0,hQuiet=false;
 function pushHangar(){if(!inMP||!ME||!NET||hQuiet)return;S.hAt=Date.now();S.hOwner=ME.id;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
-  clearTimeout(hTimer);const id=ME.id,v={at:S.hAt,data:JSON.stringify({team:S.team,inv:S.inv})};hTimer=setTimeout(()=>{if(ME&&ME.id===id)NET.set(`users/${id}/hangar`,v).catch(()=>{})},800)}
+  clearTimeout(hTimer);const id=ME.id,v={at:S.hAt,data:JSON.stringify({team:S.team})};hTimer=setTimeout(()=>{if(ME&&ME.id===id)NET.set(`users/${id}/hangar`,v).catch(()=>{})},800)}
 onSave=pushHangar;
 async function pullHangar(){if(!ME||!NET)return;const id=ME.id;let h=null;try{h=await NET.get(`users/${id}/hangar`)}catch(e){return}
   if(!ME||ME.id!==id)return;
@@ -1557,14 +1558,14 @@ async function pullHangar(){if(!ME||!NET)return;const id=ME.id;let h=null;try{h=
   if(loc.hOwner&&loc.hOwner!==id){Object.assign(loc,{team:[],inv:emptyInv(),hAt:0});if(inMP){draft=null;hQuiet=true;save();hQuiet=false;renderGarage()}} // someone else's bots on this device
   loc.hOwner=id;
   if(h&&h.data&&(h.at||0)>(loc.hAt||0)){let d=null;try{d=JSON.parse(h.data)}catch(e){}if(!d||!Array.isArray(d.team))return;
-    d.team.forEach(fixBot);if(inMP){hQuiet=true;S.team=d.team;S.inv=d.inv||emptyInv();S.hAt=h.at;draft=null;save();hQuiet=false;renderGarage()}
+    d.team.forEach(fixBot);if(inMP){hQuiet=true;S.team=d.team;S.inv=emptyInv();S.hAt=h.at;draft=null;save();hQuiet=false;renderGarage()}
     else{loc.team=d.team;loc.inv=d.inv||emptyInv();loc.hAt=h.at;loc.hOwner=id;try{localStorage.setItem(MPKEY,JSON.stringify(loc))}catch(e){}}}
   else if(inMP&&S.team.length&&(S.hAt||0)>((h&&h.at)||-1))pushHangar()} // nothing saved yet (first sign-in) or this device is newer: upload
 
 // ---- the online garage: a second save with every part open and money no object. Lobbies cap total team value ----
 const MPKEY='botbrawl1_online'+TABK;
 function swapSave(online){if(online===inMP)return;hQuiet=true;save();hQuiet=false;inMP=online;KEY=online?MPKEY:'botbrawl1';S=loadSave(KEY);
-  if(online)Object.assign(S,{cash:999999,best:TOURN.length,sel:TOURN.length,run:null});
+  if(online)Object.assign(S,{cash:999999,best:TOURN.length,sel:TOURN.length,run:null,inv:emptyInv()});
   draft=null;document.body.classList.toggle('mpmode',online);
   try{localStorage.setItem('bb_mode'+TABK,online?'online':'career')}catch(e){}
   $('modePill').textContent=online?'Online':'Career';$('modeBtn').textContent=online?'🏆 Back to career':'🌐 Play online';
