@@ -667,6 +667,8 @@ const TOURN=[['Rust Bucket Lot',600,0,250,1],['Tin Can Yard',690,50,375,1],["Scr
   .map(([n,cap,fee,prize],i)=>({n,cap,fee,prize,t:i+1,size:i<5?'S':i<10?'M':'L',riv:[1,1,2,2,2, 3,4,3,4,4, 4,5,4,5,5][i]}));
 // arena sizes: bigger floors fit bigger teams
 const ARENA={S:{n:'Small',w:400,h:300,max:3},M:{n:'Medium',w:520,h:390,max:4},L:{n:'Large',w:640,h:480,max:5},X:{n:'Huge',w:760,h:570,max:5}};
+// value limit: the lobby's limit online (none before joining one), the tournament's in career
+const capL=()=>inMP?(ROOM?rulesOf().limit:1e9):curT().cap;
 const maxBots=()=>inMP&&ROOM?rulesOf().bots:ARENA[curT().size].max; // online: the lobby's bots per team
 const UNLOCK={scout:1,brawler:1,tank:3,none:1,light:1,comp:2,heavy:5,mg:1,saw:1,fire:1,cannon:2,nail:3,jack:4,laser:4,repair:4,rocket:6,shield:6,plasma:7,tesla:8,rifle:9};
 const ROUNDS=['Quarterfinal','Semifinal','Final'];
@@ -722,7 +724,7 @@ function scoutHTML(){const T=curT(),en=S.run&&S.run.next;if(!en)return'';
   return`<div class="scout"><div class="sh"><b>Next opponent · ${rName(T,S.run.round)}</b><span>Their orders are shown, so you can set yours to counter them.</span></div>${S.run.intel?`<div class="intel">🧠 ${esc(S.run.intel)}.</div>`:''}<div class="sl2">${en.map(b=>`<div class="sbot">${icon(b,1)}<div><b>${esc(b.name)}</b><small>${g(CH,b.c).n} · ${g(AR,b.a).n} · ${wName(b)} · $${val(b)}</small><div>${orderTags(b)}</div></div></div>`).join('')}</div></div>`}
 const statBars=b=>`<div class="sb">${botStats(b).map(([l,v,m,col])=>`<span>${l}</span><div class="bar"><i style="width:${Math.max(4,Math.min(100,v/m*100))}%;background:${col}"></i></div>`).join('')}</div>`;
 const orderTags=b=>{const sm=isSup(b),m=(sm?b.smove||DEF_SMOVE():b.move||DEF_MOVE()),t=(sm?b.saim||DEF_SAIM():b.aim||DEF_AIM());return[lbl(sm?SMOVE:MOVE,m[m.length-1].d),lbl(sm?SAIM:AIM,t[t.length-1].d)].map(x=>`<span class="tag">${x}</span>`).join('')};
-function teamMsg(){const T=curT(),v=teamVal(),L=T.cap,big=squad().length>maxBots();
+function teamMsg(){const T=curT(),v=teamVal(),L=capL(),big=squad().length>maxBots();
   return gMsgT||(S.team.length&&!S.team.some(b=>!b.broken)?'All your bots are destroyed. Repair one to keep fighting.':!S.team.length?'Build your first bot. A Scout with a machine gun costs $180.':!ready().length?'Put at least one working bot in the lineup.':big?`The ${ARENA[T.size].n.toLowerCase()} arena only fits ${maxBots()} bots per team. Remove ${squad().length-maxBots()} from the lineup.`:v>L?'Your lineup is worth more than this tournament allows. Downgrade parts or swap a bot out.':!S.run&&S.cash<T.fee?`You need $${T.fee-S.cash} more for the entry fee.${S.sel>1?' Rust Bucket Lot is always free.':''}`:'')}
 const canFight=()=>{const T=curT();return ready().length&&squad().length<=maxBots()&&teamVal()<=T.cap&&(S.run||S.cash>=T.fee)};
 const fightLabel=()=>S.run?`Fight · ${rName(curT(),S.run.round)}`:curT().fee?`Fight · $${curT().fee}`:'Fight · free';
@@ -826,9 +828,9 @@ function cost(){let c=upDelta()+wCost();for(const[k,arr]of SLOTS){if(k==='w')con
 // battle team value if this draft were saved
 const onTeam=()=>orig?orig.on:squad().length<maxBots();
 const teamWith=d=>squad().filter(b=>b!==orig).reduce((s,b)=>s+val(b),0)+(onTeam()?val(d):0);
-function opt(arr,k,sub){const L=curT().cap;return arr.map(o=>{const tb={...draft,[k]:o.id},heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
+function opt(arr,k,sub){const L=capL();return arr.map(o=>{const tb={...draft,[k]:o.id},heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
   const tag=draft[k]===o.id?'':`<span class="dv${ol?' ol':''}">${dv>0?'+':dv<0?'−':'±'}$${Math.abs(dv)} value${ol?' · over limit':''}</span>`;if(mpBan(o.id)&&draft[k]!==o.id)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>not allowed in this lobby</small></button></div>`;const n=have(k,o.id),lock=!isOpen(o.id)&&!n&&!(orig&&orig[k]===o.id);if(lock)return`<div class="ow"><button class="opt bad" disabled>${o.n} <small>locked · unlocks at ${arenaFor(o.id)}</small></button></div>`;return`<div class="ow"><button class="opt${draft[k]===o.id?' on':''}${heavy?' bad':''}" data-k="${k}" data-v="${o.id}">${o.n} <small>${o.id==='none'?(orig&&orig[k]!=='none'?'free · unequip to storage':'free'):orig&&orig[k]===o.id?'fitted':have(k,o.id)?'in storage ×'+have(k,o.id):'buy $'+o.p} · ${sub(o)}${heavy?' · too heavy':''}</small>${tag}</button>${n&&o.id!=='none'?`<button class="sl" data-sk="${k}" data-sv="${o.id}">Sell 1 spare ${o.n} · $${Math.floor(o.p/2)}</button>`:''}</div>`}).join('')}
-function wOpts(){const L=curT().cap,own=[],shop=[],lock=[];
+function wOpts(){const L=capL(),own=[],shop=[],lock=[];
   const chip=(t,c='')=>`<span class="chip ${c}">${t}</span>`;
   const mkRow=(tb,label,sub,on,data,spare,ch,cls='')=>{const heavy=wt(tb)>g(CH,tb.c).cap,dv=val(tb)-val(draft),ol=onTeam()&&teamWith(tb)>L;
     const tag=on?'':`<span class="dv${ol?' ol':''}">${dv>0?'+':dv<0?'−':'±'}$${Math.abs(dv)} value${ol?' · over limit':''}</span>`;
@@ -879,8 +881,8 @@ function renderEd(){renderUp();$('scoutW').innerHTML=scoutHTML();$('upNone').cla
   $('oW').innerHTML=wOpts();
   const c=g(CH,draft.c),a=g(AR,draft.a),w=g(WP,draft.w),load=wt(draft),k=cost();
   $('eSpec').innerHTML=`<div>Health<b>${c.hp+a.hp}</b></div><div>Speed<b>${(c.sp*(1-.35*load/c.cap)*(1-(a.slow||0))).toFixed(1)}</b></div><div>Load<b class="${load>c.cap?'over':''}">${load} / ${c.cap}</b></div><div>${w.sup==='heal'?'Heal/sec':w.sup?'Ally shield':'Damage/sec'}<b>${w.sup==='heal'?Math.round(w.d*1000/w.cd):w.sup?'−'+w.d+'%':pathOf(draft).length?cDesc(CLS[draft.up],draft.w).split(' ')[0]:wdps(w)}</b></div><div>${k<0?'Refund':'Cost'}<b class="${k>S.cash?'over':''}">$${Math.abs(k)}</b></div>`;
-  {const L=curT().cap,tv=teamWith(draft),diff=L-tv,TT=curT(),after=S.cash-k,short=k>0&&after<TT.fee;
-   $('eBud').innerHTML=`<span>This bot <b>$${val(draft)}</b></span>`+(onTeam()?`<span>Battle team <b class="${diff<0?'over':''}">$${tv} / $${L}</b></span><span class="${diff<0?'over':'ok'}">${diff<0?`$${-diff} over the limit`:`$${diff} to spare`}</span>`:'<span>On the bench, so it doesn\'t count toward the limit</span>')
+  {const L=capL(),tv=teamWith(draft),diff=L-tv,TT=curT(),after=S.cash-k,short=k>0&&after<TT.fee;
+   $('eBud').innerHTML=`<span>This bot <b>$${val(draft)}</b></span>`+(onTeam()?L>=1e9?`<span>Battle team <b>$${tv}</b></span><span class="mute">Join a lobby to see its value limit</span>`:`<span>Battle team <b class="${diff<0?'over':''}">$${tv} / $${L}</b></span><span class="${diff<0?'over':'ok'}">${diff<0?`$${-diff} over the limit`:`$${diff} to spare`}</span>`:'<span>On the bench, so it doesn\'t count toward the limit</span>')
     +(k?`<span style="margin-top:4px">Cash <b>$${S.cash}</b> → <b class="${short?'over':''}">$${after}</b> after saving</span>`:'')+(short?`<span class="over">Leaves too little for ${TT.n}'s $${TT.fee} entry fee</span>`:'')}
   saveArm=false;$('eSave').textContent='Save';
   const msg=load>c.cap?'Too heavy for this chassis. Pick lighter parts or a bigger chassis.':k>S.cash?`You need $${k-S.cash} more.`:'';
