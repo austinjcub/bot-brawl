@@ -6,13 +6,14 @@ Austin prefers short, direct answers and plays mostly on an Android tablet (land
 
 ## Goals right now
 1. **Multiplayer within about a week.** Austin wants to play against his brothers. Plan below.
-2. **A roguelite game mode.** Not designed yet; see the ideas below.
+2. **A roguelite game mode.** First version built: see Survival mode below.
 3. **Later:** a real art pass (see Art direction), plus splitting the single file into modules.
 
 ## Files
 - `index.html` — the whole game: HTML, CSS and JS (~1,250 lines, ~150 KB). No build step and no dependencies apart from Google Fonts (Russo One, Inter). Open it in a browser to play.
 - `tools/counters.js` — rebuilds the rivals' counter table (`CTAB`) in index.html from simulated fights.
 - `tools/rival-test.js` — measures how often rivals beat a player who keeps repeating one strategy (`node tools/sim.js tools/rival-test.js`).
+- `tools/survival-test.js` — how long hands-off survival runs last, per starting build.
 - `tools/sim.js` — headless balance simulator. It runs real battles in Node using the game's own code: `node tools/sim.js` runs the examples, and `node tools/sim.js mytest.js` runs your own test. Use it before and after any balance change, and report win rates.
 
 ## Code map (index.html)
@@ -122,15 +123,17 @@ Things to verify before multiplayer:
 - Older note: As of the handoff, a quick check found `Math.random` only in rival generation, salvage, seed picking and drawing — not in the simulation. Re-check after changes. Then test the same fight on two browsers and compare the final HP values.
 - **Hosting:** GitHub Pages from the public repo `austinjcub/bot-brawl`, branch `main`, root folder. Live at https://austinjcub.github.io/bot-brawl/ . Pushing to `main` updates the site in about a minute.
 
-## Roguelite mode (ideas only, not decided)
-Austin wants a second mode. Ideas we discussed for adding depth:
-- Bosses at stops 5, 10 and 15.
-- Star ratings per stop.
-- Bot veterancy perks.
-- Side challenges.
-- Salvage-based progression.
-
-A roguelite run could use salvage-only parts, random events between fights, and permadeath bots. Design it with Austin before building.
+## Survival mode (the roguelite, Austin, 28 Dec 2026)
+Austin's brief: like diep.io. Start with a small amount of cash and one bot in a very large arena with CPU bots and obstacles; kills pay cash that adds bots or upgrades. Controls are optional: bots run on their orders, and dragging on the arena (or WASD/arrows) steers one until you let go.
+- Third save, `botbrawl1_survival` (`SVKEY`, `inSV`), swapped in by `swapSave(false,true)`. `S.svRun` = run in progress (`time`, `kills`, `earned`), `S.recs` = best results. A reload resumes the run in a fresh arena; bot health is kept in `svHp`.
+- All of it is in the "Survival" block near the end of index.html. `SV` is the live arena or null, and every hook in `step()`, `decide()`, `dmg()`, `zone()` and `draw()` is behind `if(SV)`. **Career and online results must stay identical**, so no `MPV` bump was needed.
+- 2400×1800 arena, random pillars, scrap crates ($10, or $25 for blue ones), about 16 rivals in squads that also fight each other. `svBudget(min)` sets rival strength over time, `svCore` makes the middle richer, `svBounty` sets pay. An assist (30%+ of the damage) pays half.
+- `HU` = the bot dealing damage right now, used only for bounties.
+- Every part is open from the start, gated by price. Destroyed bots are gone for the run. The Workshop doubles as the shop while the arena is paused.
+- `svLead(side)` is the bot a squad follows and the camera tracks; tap a name in the HUD to steer a different bot.
+- Balance: `node tools/sim.js tools/survival-test.js` runs hands-off games with a simple shopper. Target: hands-off runs with a $240 Scout MG end between about 2 and 12 minutes (median about 8.5); a bare saw Scout lasts 1–3.
+- **Later: online survival** (Austin, "eventually"). The survival sim only uses `rnd()`, so it replays exactly from a seed plus inputs, but steering and shop purchases are inputs that every device would need tick-stamped, and the code assumes one player (side 0).
+- Not built, ideas: bosses, perks to choose from, permanent unlocks between runs, random events.
 
 ## Art direction (open question)
 - Austin wants a detailed, hand-drawn, flat 2D sci-fi style, like Lucas Stevens' weapon and vehicle sketch sheets: outlined, dense detail, yellow accent, cyan glow.

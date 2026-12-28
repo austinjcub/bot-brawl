@@ -21,6 +21,10 @@ globalThis.BB={TOURN,ARENA,CH,AR,WP,CLS,UNLOCK,PRESETS,g,val,wt,keyBot,kids,root
     B=[];FX=[];T=0;LASTD=0;done=false;BT=TOURN[0];MODE='replay';let n=0;while(!done&&n<20000){step();n++}
     const order=ffaRank(),hp=teams.map((_,s)=>sideHp(s));
     return{order,seconds:T/1000,hp,out:[...OUT]}},
+  // one survival run without a screen. shop(S,min) is called every shopEvery seconds and may edit S.team and S.cash. Returns the run's stats.
+  survival(bot,{seed=1,maxMin=20,shopEvery=10,shop,onTick}={}){HEADLESS=true;inSV=true;S=freshRun();S.team=[JSON.parse(JSON.stringify(bot))];S.cash-=val(bot);svStart(seed);const R=S.svRun;let n=0;
+    while(!done&&R.time<maxMin*60000){step();n++;if(onTick)onTick(T,U);if(shop&&n%Math.round(shopEvery*1000/16)===0&&!done){shop(S,R.time/60000);svSync()}}
+    const out={min:R.time/60000,kills:R.kills,earned:R.earned,alive:!done,bots:S.team.length,value:S.team.reduce((s,b)=>s+val(b),0)};SV=null;inSV=false;HEADLESS=false;return out},
   // run any fight tick by tick (used by tools/replay.js). sides: [{name,color,team:[bots]}]. onTick(T,U) after every 16 ms step.
   run(sides,{seed,size,lay},onTick){HEADLESS=true;setupFight(sides,seed,size,lay);BT=TOURN[0];MODE='replay';let n=0;
     while(!done&&n<20000){step();n++;if(onTick)onTick(T,U)}HEADLESS=false;return{rank:ffaRank(),hp:sides.map((_,s)=>sideHp(s)),check:fightCheck(),seconds:T/1000}}};
